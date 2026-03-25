@@ -108,15 +108,8 @@ Window::Window(Renderer& rendering_, backend::Window* window_, ui::UIRoot& ui_ro
     : renderer(rendering_),
       backend_window(window_),
       ui_root(ui_root_) {
-    backend_window->frame.subscribe([&](auto unsub, uint32_t time) {
+    backend_window->frame.subscribe([&](auto unsub, uint32_t diff) {
         TRACE_FUNC("window frame");
-        uint32_t diff = time;
-        // We use time=0 for manually sent redraws (like on resize)
-        if(time != 0) {
-            ASSERT(time >= last_frame_time);
-            diff -= last_frame_time;
-            last_frame_time = time;
-        }
         frame(diff);
     });
 

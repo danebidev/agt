@@ -9,9 +9,7 @@ namespace agt::x11 {
 // X11 is mainly for testing, just becaues it's faster
 // to write than a proper wayland backend
 struct Backend : public backend::Backend {
-    Backend();
-
-    void run(utils::EventLoop& el) override;
+    Backend(utils::EventLoop& el);
     void stop() override;
 
     void* native_display() override { return dpy; };
@@ -19,6 +17,8 @@ struct Backend : public backend::Backend {
 
     backend::WindowPtr create_window(uint32_t width, uint32_t height,
                                      std::string title = "") override;
+
+    void drain_events();
 
     utils::Signal<XExposeEvent> expose;
     utils::Signal<XKeyPressedEvent> key_pressed;
@@ -39,10 +39,9 @@ private:
 struct Window : public backend::Window {
     Window(Backend& backend, uint32_t width, uint32_t height, std::string title);
 
-    void* native_surface() { return &win; };
+    void* native_surface() { return (void*)win; };
 
     void handle_event(const XEvent& ev);
-    void on_expose();
     void on_configure(uint32_t w, uint32_t h);
 
 private:
@@ -53,7 +52,7 @@ private:
 
     friend Backend;
     bool mapped = false;
-    uint32_t last_frame_ms = 0;
+    uint64_t last_frame_ms = 0;
     uint32_t frame_interval_ms = 16;
 };
 

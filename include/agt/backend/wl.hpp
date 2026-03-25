@@ -12,13 +12,10 @@ namespace agt::wl {
 
 struct Backend : public backend::Backend {
 public:
-    Backend();
+    Backend(utils::EventLoop& el);
 
     // void push_input(input::InputEvent event) override { events.push(event); }
     // std::optional<input::InputEvent> pop_input() override;
-
-    // TODO: think of a better way
-    void run(utils::EventLoop& el) override;
 
     void* native_display() override { return wl_display.get(); };
     struct wl_registry* registry() { return wl_registry.get(); };

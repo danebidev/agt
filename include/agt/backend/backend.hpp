@@ -27,7 +27,6 @@ using WindowPtr = std::unique_ptr<Window>;
 struct Backend {
     virtual ~Backend() = default;
 
-    virtual void run(utils::EventLoop& el) = 0;
     virtual void stop() = 0;
 
     virtual void* native_display() = 0;

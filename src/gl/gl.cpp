@@ -140,25 +140,7 @@ PFNEGLDEBUGMESSAGECONTROLKHRPROC eglDebugMessageControlKHR;
 Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
     : backend(backend_), running(false) {
     TRACE_FUNC();
-    el.post_poll.subscribe([&](auto unsub) {
-        unsub();
-        start();
-    });
-}
 
-Renderer::~Renderer() {
-    glUseProgram(0);
-    shader.reset();
-    eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    eglDestroyContext(egl_display, egl_context);
-    eglTerminate(egl_display);
-}
-
-// We can't do all this stuff in the constructor because mesa's eglInitialize
-// roundtrips the platform backend, sending the wayland events before the
-// event loop is started by the user.
-// I have at the very least seen this break the wayland backend.
-void Renderer::start() {
     egl_display = eglGetDisplay((EGLNativeDisplayType) backend.native_display());
     if(egl_display == EGL_NO_DISPLAY)
         panic("egl: failed to create display");
@@ -240,8 +222,15 @@ void Renderer::start() {
     glDebugMessageCallback(&gl_debug, NULL);
 #endif
 
-    make_current(EGL_NO_SURFACE);
     shader = std::make_unique<Shader>(gl::shapesVertSource, gl::shapesFragSource);
+}
+
+Renderer::~Renderer() {
+    glUseProgram(0);
+    shader.reset();
+    eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    eglDestroyContext(egl_display, egl_context);
+    eglTerminate(egl_display);
 }
 
 void Renderer::make_current(EGLSurface surface) {

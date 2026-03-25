@@ -32,7 +32,7 @@ const wl_registry_listener wl_registry_list = {
     .global_remove = wl_registry_global_remove,
 };
 
-Backend::Backend() 
+Backend::Backend(utils::EventLoop& el) 
     : wl_display(nullptr, &wl_display_disconnect),
       wl_registry(nullptr, &wl_registry_destroy),
       xdg_wm_base(nullptr, &xdg_wm_base_destroy),
@@ -62,18 +62,7 @@ Backend::Backend()
         dwhbll::debug::panic("wl: failed to create registry");
 
     wl_registry_add_listener(wl_registry.get(), &wl_registry_list, this);
-}
 
-// std::optional<input::InputEvent> Backend::pop_input() {
-//     if(!events.empty()) {
-//         input::InputEvent e = events.front();
-//         events.pop();
-//         return e;
-//     }
-//     return {};
-// }
-
-void Backend::run(utils::EventLoop& el) {
     int fd = wl_display_get_fd(wl_display.get());
 
     el.pre_poll.subscribe([&](auto unsub) {

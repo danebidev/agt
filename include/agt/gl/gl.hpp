@@ -16,7 +16,6 @@ public:
     Renderer(backend::Backend& backend_, utils::EventLoop& el);
     ~Renderer();
 
-    void start();
     void make_current(EGLSurface surface);
 
     EGLDisplay display() { return egl_display; };
