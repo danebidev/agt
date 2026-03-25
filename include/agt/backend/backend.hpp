@@ -1,6 +1,6 @@
 #pragma once
 
-#include "agt/event.hpp"
+#include <agt/event.hpp>
 #include <agt/input/input.hpp>
 
 namespace agt::backend {
@@ -27,10 +27,7 @@ using WindowPtr = std::unique_ptr<Window>;
 struct Backend {
     virtual ~Backend() = default;
 
-    virtual void stop() = 0;
-
     virtual void* native_display() = 0;
-
     virtual WindowPtr create_window(uint32_t width, uint32_t height,
                                     std::string title = "") = 0;
 };

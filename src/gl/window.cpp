@@ -45,7 +45,7 @@ void update_texture(Texture& tex) {
     }
 }
 
-void Window::frame(uint32_t time_diff) {
+void Window::frame(uint32_t diff) {
     if(!init_done)
         return;
 
@@ -57,8 +57,8 @@ void Window::frame(uint32_t time_diff) {
     glBindVertexArray(vao);
     ui_root.compute_layout();
     const DrawCtx& draw_ctx = ui_root.draw();
-    // if(!draw_ctx.ctx_changed)
-    //     return;
+    if(!draw_ctx.ctx_changed)
+        return;
     TRACE_FUNC("drawing ui frame");
 
     // TODO: use glBufferSubData when possible
@@ -109,7 +109,7 @@ Window::Window(Renderer& rendering_, backend::Window* window_, ui::UIRoot& ui_ro
       backend_window(window_),
       ui_root(ui_root_) {
     backend_window->frame.subscribe([&](auto unsub, uint32_t diff) {
-        TRACE_FUNC("window frame");
+        // TRACE_FUNC("window frame");
         frame(diff);
     });
 

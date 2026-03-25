@@ -10,7 +10,6 @@ namespace agt::x11 {
 // to write than a proper wayland backend
 struct Backend : public backend::Backend {
     Backend(utils::EventLoop& el);
-    void stop() override;
 
     void* native_display() override { return dpy; };
     int screen() { return scr; };
@@ -49,6 +48,8 @@ private:
     ::Display* dpy;
     ::Window win;
     ::Atom wm_delete;
+
+    input::Input input;
 
     friend Backend;
     bool mapped = false;

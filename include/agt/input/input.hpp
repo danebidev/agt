@@ -1,29 +1,31 @@
 #pragma once
 
-#include <glm/vec2.hpp>
+#include <agt/event.hpp>
 
-#include <variant>
+#include <glm/vec2.hpp>
 
 #include <linux/input-event-codes.h>
 
 namespace agt::input {
 
-enum class ButtonState { UP, DOWN };
+enum class MouseButton : int { LEFT = 0, MIDDLE = 1, RIGHT = 2 };
 
 struct MouseMotion {
     uint32_t time;
     glm::uvec2 pos;
 };
 
-struct MouseClick {
-    uint32_t time;
-    // Same codes as wayland, meaning button codes as
-    // defined in <linux/input-event-codes.h>.
+struct Input {
+    // key_down and key_up use the same codes as wayland, meaning
+    // button codes as defined in <linux/input-event-codes.h>.
     // Might want to change it to some internal enum at some point in the future.
-    uint32_t button;
-    ButtonState state;
-};
+    utils::Signal<uint32_t> key_down;
+    utils::Signal<uint32_t> key_up;
 
-using InputEvent = std::variant<MouseMotion, MouseClick>;
+    utils::Signal<MouseButton> mouse_down;
+    utils::Signal<MouseButton> mouse_up;
+
+    utils::Signal<MouseMotion> mouse_move;
+};
 
 }

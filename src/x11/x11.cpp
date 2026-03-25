@@ -66,10 +66,6 @@ Backend::Backend(utils::EventLoop& el) {
     });
 }
 
-void Backend::stop() {
-    // TODO
-}
-
 void Backend::register_window(::Window xid, backend::Window* win) {
     windows[xid] = win;
 }
@@ -106,12 +102,12 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
 
     XSetWindowAttributes attrs{};
     attrs.event_mask = ExposureMask
-                     | StructureNotifyMask;
-                     // | KeyPressMask
-                     // | KeyReleaseMask
-                     // | ButtonPressMask
-                     // | ButtonReleaseMask
-                     // | PointerMotionMask;
+                     | StructureNotifyMask
+                     | KeyPressMask
+                     | KeyReleaseMask
+                     | ButtonPressMask
+                     | ButtonReleaseMask
+                     | PointerMotionMask;
 
     win = XCreateWindow(
         dpy,
@@ -140,40 +136,52 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
 void Window::handle_event(const XEvent& ev) {
     switch (ev.type) {
         case MapNotify:
-            trace("X11: MapNotify");
+            trace("x11: MapNotify");
+            if(mapped) break;
             mapped = true;
             last_frame_ms = now();
             init_complete();
             break;
-
-        case ConfigureNotify:
-            trace("X11: ConfigureNotify");
-            on_configure(
-                static_cast<uint32_t>(ev.xconfigure.width),
-                static_cast<uint32_t>(ev.xconfigure.height)
-            );
+        case ConfigureNotify: {
+            trace("x11: ConfigureNotify");
+            uint32_t w = static_cast<uint32_t>(ev.xconfigure.width);
+            uint32_t h = static_cast<uint32_t>(ev.xconfigure.height);
+            if (w == state.width && h == state.height) return;
+            state.width  = w;
+            state.height = h;
+            resize(w, h);
             break;
-
+        }
         case ClientMessage:
-            trace("X11: ClientMessage");
+            trace("x11: ClientMessage");
             // WM_DELETE_WINDOW
             if (static_cast<::Atom>(ev.xclient.data.l[0]) == wm_delete)
                 close();
             break;
-
-        // TODO: input events
-
+        case ButtonPress:
+            trace("x11: ButtonPress {}", ev.xbutton.button);
+            input.mouse_down(static_cast<input::MouseButton>(ev.xbutton.button + 1));
+            break;
+        case ButtonRelease:
+            trace("x11: ButtonRelease {}", ev.xbutton.button);
+            input.mouse_up(static_cast<input::MouseButton>(ev.xbutton.button + 1));
+            break;
+        case KeyPress:
+            trace("x11: KeyPress");
+            break;
+        case KeyRelease:
+            trace("x11: KeyRelease");
+            break;
+        case MotionNotify:
+            trace("x11: MotionNotify");
+            break;
         default:
-            trace("X11: {}", ev.type);
+            trace("x11: {}", ev.type);
             break;
     }
 }
 
 void Window::on_configure(uint32_t w, uint32_t h) {
-    if (w == state.width && h == state.height) return;
-    state.width  = w;
-    state.height = h;
-    resize(w, h);
 }
 
 }
