@@ -19,18 +19,12 @@ namespace agt::gl {
 #ifndef NDEBUG
 std::string source_to_str(GLenum source) {
     switch(source) {
-    case GL_DEBUG_SOURCE_API:
-        return "API";
-    case GL_DEBUG_SOURCE_WINDOW_SYSTEM:
-        return "WM";
-    case GL_DEBUG_SOURCE_SHADER_COMPILER:
-        return "SHADER_COMP";
-    case GL_DEBUG_SOURCE_THIRD_PARTY:
-        return "THIRD_PARTY";
-    case GL_DEBUG_SOURCE_APPLICATION:
-        return "APP";
-    case GL_DEBUG_SOURCE_OTHER:
-        return "OTHER";
+        case GL_DEBUG_SOURCE_API: return "API";
+        case GL_DEBUG_SOURCE_WINDOW_SYSTEM: return "WM";
+        case GL_DEBUG_SOURCE_SHADER_COMPILER: return "SHADER_COMP";
+        case GL_DEBUG_SOURCE_THIRD_PARTY: return "THIRD_PARTY";
+        case GL_DEBUG_SOURCE_APPLICATION: return "APP";
+        case GL_DEBUG_SOURCE_OTHER: return "OTHER";
     }
 
     std::unreachable();
@@ -38,24 +32,15 @@ std::string source_to_str(GLenum source) {
 
 std::string type_to_str(GLenum type) {
     switch(type) {
-    case GL_DEBUG_TYPE_ERROR:
-        return "ERROR";
-    case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
-        return "DEPRECATED";
-    case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR:
-        return "UB";
-    case GL_DEBUG_TYPE_PORTABILITY:
-        return "PORTABILITY";
-    case GL_DEBUG_TYPE_PERFORMANCE:
-        return "PERFORMANCE";
-    case GL_DEBUG_TYPE_MARKER:
-        return "MARKER";
-    case GL_DEBUG_TYPE_PUSH_GROUP:
-        return "PUSH_GROUP";
-    case GL_DEBUG_TYPE_POP_GROUP:
-        return "POP_GROUP";
-    case GL_DEBUG_TYPE_OTHER:
-        return "OTHER";
+        case GL_DEBUG_TYPE_ERROR: return "ERROR";
+        case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: return "DEPRECATED";
+        case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR: return "UB";
+        case GL_DEBUG_TYPE_PORTABILITY: return "PORTABILITY";
+        case GL_DEBUG_TYPE_PERFORMANCE: return "PERFORMANCE";
+        case GL_DEBUG_TYPE_MARKER: return "MARKER";
+        case GL_DEBUG_TYPE_PUSH_GROUP: return "PUSH_GROUP";
+        case GL_DEBUG_TYPE_POP_GROUP: return "POP_GROUP";
+        case GL_DEBUG_TYPE_OTHER: return "OTHER";
     }
 
     std::unreachable();
@@ -83,9 +68,70 @@ void gl_debug(GLenum source, GLenum type, GLuint id, GLenum severity,
     }
 }
 
-void egl_debug(EGLenum error,const char *command,EGLint messageType,EGLLabelKHR threadLabel,EGLLabelKHR objectLabel,const char* message) {
-    panic("{:X}: EGL_DEBUG", error);
-    // TODO
+std::string egl_error_to_str(EGLenum error) {
+    switch (error) {
+        case EGL_SUCCESS: return "SUCCESS";
+        case EGL_NOT_INITIALIZED: return "NOT_INITIALIZED";
+        case EGL_BAD_ACCESS: return "BAD_ACCESS";
+        case EGL_BAD_ALLOC: return "BAD_ALLOC";
+        case EGL_BAD_ATTRIBUTE: return "BAD_ATTRIBUTE";
+        case EGL_BAD_CONFIG: return "BAD_CONFIG";
+        case EGL_BAD_CONTEXT: return "BAD_CONTEXT";
+        case EGL_BAD_CURRENT_SURFACE: return "BAD_CURRENT_SURFACE";
+        case EGL_BAD_DISPLAY: return "BAD_DISPLAY";
+        case EGL_BAD_MATCH: return "BAD_MATCH";
+        case EGL_BAD_NATIVE_PIXMAP: return "BAD_NATIVE_PIXMAP";
+        case EGL_BAD_NATIVE_WINDOW: return "BAD_NATIVE_WINDOW";
+        case EGL_BAD_PARAMETER: return "BAD_PARAMETER";
+        case EGL_BAD_SURFACE: return "BAD_SURFACE";
+        case EGL_CONTEXT_LOST: return "CONTEXT_LOST";
+    }
+    std::unreachable();
+}
+
+std::string egl_msg_type_to_str(EGLint type) {
+    switch (type) {
+        case EGL_DEBUG_MSG_CRITICAL_KHR: return "CRITICAL";
+        case EGL_DEBUG_MSG_ERROR_KHR: return "ERROR";
+        case EGL_DEBUG_MSG_WARN_KHR: return "WARN";
+        case EGL_DEBUG_MSG_INFO_KHR: return "INFO";
+    }
+    std::unreachable();
+}
+
+
+void egl_debug(EGLenum error, const char *command, EGLint messageType,
+               EGLLabelKHR threadLabel, EGLLabelKHR objectLabel,
+               const char* message) {
+    const auto err  = egl_error_to_str(error);
+    const auto type = egl_msg_type_to_str(messageType);
+
+    switch (messageType) {
+    case EGL_DEBUG_MSG_CRITICAL_KHR:
+        panic("EGL CRITICAL\nerror: {} (0x{:X})\ncmd: {}\n\n{}",
+              err, error, command, message);
+        break;
+
+    case EGL_DEBUG_MSG_ERROR_KHR:
+        panic("EGL ERROR\nerror: {} (0x{:X})\ncmd: {}\n\n{}",
+              err, error, command, message);
+        break;
+
+    case EGL_DEBUG_MSG_WARN_KHR:
+        warn("EGL WARNING\nerror: {} (0x{:X})\ncmd: {}\n\n{}",
+             err, error, command, message);
+        break;
+
+    case EGL_DEBUG_MSG_INFO_KHR:
+        debug("EGL INFO\nerror: {} (0x{:X})\ncmd: {}\n\n{}",
+              err, error, command, message);
+        break;
+
+    default:
+        debug("EGL UNKNOWN\nerror: {} (0x{:X})\ntype: {}\ncmd: {}\n\n{}",
+              err, error, type, command, message);
+        break;
+    }
 }
 
 PFNEGLDEBUGMESSAGECONTROLKHRPROC eglDebugMessageControlKHR;
