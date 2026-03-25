@@ -30,8 +30,7 @@ private:
     std::map<int, Character> characters;
 
 public:
-    // TODO: load from fontconfig
-    std::filesystem::path cur_font = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf";
+    std::filesystem::path font_path;
 
     int ascent = 0;
     int descent = 0;
@@ -40,6 +39,7 @@ public:
     TextRendering();
     ~TextRendering();
 
+    void default_font_path();
     void load_font();
 
     Character& get_char(int c);

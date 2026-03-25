@@ -41,7 +41,6 @@ struct Window : public backend::Window {
     void* native_surface() { return (void*)win; };
 
     void handle_event(const XEvent& ev);
-    void on_configure(uint32_t w, uint32_t h);
 
 private:
     Backend&  backend;

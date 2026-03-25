@@ -3,15 +3,19 @@
 #include <glm/vec2.hpp>
 #include <glbinding/gl43/gl.h>
 #include <dwhbll/console/debug.hpp>
+#include <dwhbll/console/Logging.h>
+#include <fontconfig/fontconfig.h>
 
 using namespace ::gl;
+using namespace dwhbll::debug;
+using namespace dwhbll::console;
 
 namespace agt::ui {
 
 Character::Character(FT_Face& face, int c) {
     FT_Error error = FT_Load_Char(face, c, FT_LOAD_RENDER);
     if(error)
-        dwhbll::debug::panic("Failed to load character '{}' while loading font: {:X}",
+        panic("Failed to load character '{}' while loading font: {:X}",
                              static_cast<char>(c), error); // hacky, but good enough
 
     sz = { face->glyph->bitmap.width, face->glyph->bitmap.rows };
@@ -25,9 +29,11 @@ Character::Character(FT_Face& face, int c) {
 }
 
 TextRendering::TextRendering() {
+    default_font_path();
+
     FT_Error error = FT_Init_FreeType(&ft);
     if(error)
-        dwhbll::debug::panic("Failed loading freetype: {:X}", error);
+        panic("Failed loading freetype: {:X}", error);
     load_font();
 }
 
@@ -37,11 +43,38 @@ TextRendering::~TextRendering() {
     FT_Done_FreeType(ft);
 }
 
+void TextRendering::default_font_path() {
+    if (!FcInit())
+        panic("Fontconfig init failed\n");
+
+    FcPattern *pattern = FcNameParse((FcChar8 *)"sans-serif");
+    FcConfigSubstitute(NULL, pattern, FcMatchPattern);
+    FcDefaultSubstitute(pattern);
+
+    FcResult result;
+    FcPattern *font = FcFontMatch(NULL, pattern, &result);
+
+    if (font) {
+        FcChar8 *file = NULL;
+
+        if (FcPatternGetString(font, FC_FILE, 0, &file) == FcResultMatch) {
+            std::string s = reinterpret_cast<const char*>(file);
+            trace("Setting font to '{}'", s);
+            font_path = s;
+        }
+
+        FcPatternDestroy(font);
+    }
+
+    FcPatternDestroy(pattern);
+    FcFini();
+}
+
 void TextRendering::load_font() {
     if(face)
         FT_Done_Face(face);
-    if(FT_New_Face(ft, cur_font.c_str(), 0, &face))
-        dwhbll::debug::panic("Failed loading font");
+    if(FT_New_Face(ft, font_path.c_str(), 0, &face))
+        panic("Failed loading font");
 
     // TODO: make this configurable
     FT_Set_Pixel_Sizes(face, 0, 24);  

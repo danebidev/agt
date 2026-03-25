@@ -176,12 +176,9 @@ void Window::handle_event(const XEvent& ev) {
             trace("x11: MotionNotify");
             break;
         default:
-            trace("x11: {}", ev.type);
+            trace("x11: unknown event ({})", ev.type);
             break;
     }
-}
-
-void Window::on_configure(uint32_t w, uint32_t h) {
 }
 
 }
