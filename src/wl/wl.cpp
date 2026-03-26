@@ -22,7 +22,18 @@ void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
     TRACE_FUNC("{} (version {})", interface, version);
 
     Backend *display = static_cast<Backend*>(data);
-    display->global_event(interface, name);
+    
+    if(std::string(interface) == wl_compositor_interface.name) {
+        TRACE_FUNC("binding wl_compositor (version 5)");
+        display->wl_compositor.reset((struct wl_compositor*) wl_registry_bind(registry, name,
+                                                                &wl_compositor_interface, 5));
+    }
+    else if(std::string(interface) == xdg_wm_base_interface.name) {
+        TRACE_FUNC("binding xdg_wm_base (version 5)");
+        display->xdg_wm_base.reset((struct xdg_wm_base*) wl_registry_bind(registry, name,
+                                                                    &xdg_wm_base_interface, 5));
+        xdg_wm_base_add_listener(display->xdg_wm_base.get(), &xdg_wm_base_list, nullptr);
+    }
 }
 
 void wl_registry_global_remove(void *data, wl_registry *registry, uint32_t name) {}
@@ -37,20 +48,6 @@ Backend::Backend(utils::EventLoop& el)
       wl_registry(nullptr, &wl_registry_destroy),
       xdg_wm_base(nullptr, &xdg_wm_base_destroy),
       wl_compositor(nullptr, &wl_compositor_destroy) {
-    global_event.subscribe([&](auto unsub, std::string interface, uint32_t name) { 
-        if(interface == wl_compositor_interface.name) {
-            TRACE_FUNC("binding wl_compositor (version 5)");
-            wl_compositor.reset((struct wl_compositor*) wl_registry_bind(wl_registry.get(), name,
-                                                                  &wl_compositor_interface, 5));
-        }
-        else if(interface == xdg_wm_base_interface.name) {
-            TRACE_FUNC("binding xdg_wm_base (version 5)");
-            xdg_wm_base.reset((struct xdg_wm_base*) wl_registry_bind(wl_registry.get(), name,
-                                                                     &xdg_wm_base_interface, 5));
-            xdg_wm_base_add_listener(xdg_wm_base.get(), &xdg_wm_base_list, nullptr);
-        }
-    });
-
     TRACE_FUNC("connecting to wl display");
     wl_display.reset(wl_display_connect(nullptr));
     if(!wl_display)
@@ -62,6 +59,13 @@ Backend::Backend(utils::EventLoop& el)
         dwhbll::debug::panic("wl: failed to create registry");
 
     wl_registry_add_listener(wl_registry.get(), &wl_registry_list, this);
+
+    wl_display_roundtrip(wl_display.get());
+
+    if(!wl_compositor)
+        dwhbll::debug::panic("wl: compositor not found");
+    if(!xdg_wm_base)
+        dwhbll::debug::panic("wl: xdg_wm_base not found");
 
     int fd = wl_display_get_fd(wl_display.get());
 
@@ -78,6 +82,11 @@ Backend::Backend(utils::EventLoop& el)
             panic("Invalid event");
         }
     });
+}
+
+backend::WindowPtr Backend::create_window(uint32_t width, uint32_t height,
+                                          std::string title) {
+    return std::make_unique<Window>(*this, width, height);
 }
 
 } // namespace agt::wl

@@ -165,18 +165,18 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
 
     EGLint num_config;
     EGLint config_attribs[] = {
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
         EGL_RED_SIZE, 8,
         EGL_GREEN_SIZE, 8,
         EGL_BLUE_SIZE, 8,
         EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 8,
-        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT | EGL_WINDOW_BIT,
         EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
         EGL_NONE
     };
 
     eglChooseConfig(egl_display, config_attribs, &egl_config, 1, &num_config);
+    ASSERT(num_config == 1);
 
     EGLint ctx_attribs[] = {
         EGL_CONTEXT_MAJOR_VERSION, 4,

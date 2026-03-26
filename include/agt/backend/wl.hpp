@@ -22,7 +22,8 @@ public:
     struct wl_compositor* compositor() { return wl_compositor.get(); };
     struct xdg_wm_base* xdg_wm() { return xdg_wm_base.get(); };
 
-    utils::Signal<std::string, uint32_t> global_event;
+    backend::WindowPtr create_window(uint32_t width, uint32_t height,
+                                    std::string title = "") override;
 
 private:
     friend void wl_registry_global(void *data, wl_registry *registry, uint32_t name, 
@@ -48,8 +49,6 @@ public:
     Window(Backend& display, uint32_t width, uint32_t height);
     ~Window();
 
-    void bind_event_loop(utils::EventLoop& el);
-
     void* native_surface() override { return egl_window.get(); };
 
 private:
@@ -62,12 +61,7 @@ private:
     wl_callback* frame_cb = nullptr;
     std::unique_ptr<wl_egl_window, decltype(&wl_egl_window_destroy)> egl_window;
 
-    void init_wl_surface();
-    void start();
-
-    // 1 = wl_surface created
-    // 2 = started
-    uint8_t setup_state = 0;
+    bool configured = false;
 };
 
 }

@@ -1,4 +1,4 @@
-// #include <agt/backend/wl.hpp>
+#include <agt/backend/wl.hpp>
 // #include <agt/backend/wl-input.hpp>
 #include <agt/ui/widgets/button.hpp>
 #include <agt/gl/gl.hpp>
@@ -32,7 +32,7 @@ int main() {
     dwhbll::console::setWantColors(true);
 
     utils::EventLoop el;
-    x11::Backend backend(el);
+    wl::Backend backend(el);
 
     WindowPtr window = backend.create_window(1080, 720, "asdf");
 

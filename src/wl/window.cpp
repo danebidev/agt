@@ -40,12 +40,20 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
        || window->state.height != window->pending_state.height) {
         window->state.width = window->pending_state.width;
         window->state.height = window->pending_state.height;
-        wl_egl_window_resize(window->egl_window.get(), window->state.width,
-                             window->state.height, 0, 0);
+        if(window->egl_window)
+            wl_egl_window_resize(window->egl_window.get(), window->state.width,
+                                 window->state.height, 0, 0);
         window->resize(window->state.width, window->state.height);
     }
 
     xdg_surface_ack_configure(window->xdg_surface.get(), serial);
+
+    if(!window->configured) {
+        window->configured = true;
+        window->init_complete();
+        window->frame_cb = wl_surface_frame(window->wl_surface.get());
+        wl_callback_add_listener(window->frame_cb, &wl_surface_frame_list, window);
+    }
 
     window->frame(0);
     wl_surface_commit(window->wl_surface.get());
@@ -90,45 +98,13 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height)
     state.width = width;
     state.height = height;
     pending_state = state;
-}
-
-Window::~Window() {
-    if(frame_cb)
-        wl_callback_destroy(frame_cb);
-}
-
-void Window::bind_event_loop(utils::EventLoop& el) {
-    el.post_poll.subscribe([&](auto unsub) {
-        // TODO: find a better way to do this
-        if(backend.compositor() && setup_state == 0)
-            init_wl_surface();
-        else if(backend.xdg_wm() && setup_state == 1)
-            start();
-        else if(setup_state == 2) {
-            unsub();
-            init_complete();
-
-            frame_cb = wl_surface_frame(wl_surface.get());
-            wl_callback_add_listener(frame_cb, &wl_surface_frame_list, this);
-            frame(0);
-        }
-    });
-}
-
-void Window::init_wl_surface() {
-    TRACE_FUNC();
-    setup_state = 1;
 
     wl_surface.reset(wl_compositor_create_surface(backend.compositor()));
     if(!wl_surface)
         dwhbll::debug::panic("Failed to create wl_surface");
+    
     egl_window.reset(wl_egl_window_create(wl_surface.get(), state.width,
                                           state.height));
-}
-
-void Window::start() {
-    TRACE_FUNC();
-    setup_state = 2;
 
     xdg_surface.reset(xdg_wm_base_get_xdg_surface(backend.xdg_wm(), wl_surface.get()));
     if(!xdg_surface)
@@ -141,6 +117,11 @@ void Window::start() {
     xdg_toplevel_add_listener(xdg_toplevel.get(), &xdg_toplevel_list, this);
 
     wl_surface_commit(wl_surface.get());
+}
+
+Window::~Window() {
+    if(frame_cb)
+        wl_callback_destroy(frame_cb);
 }
 
 } // namespace agt::wl
