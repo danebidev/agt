@@ -20,6 +20,8 @@ pkg_check_modules(XKB REQUIRED xkbcommon)
 pkg_check_modules(WAYLAND_PROTOCOLS REQUIRED wayland-protocols)
 pkg_check_modules(EGL REQUIRED egl)
 pkg_check_modules(FREETYPE REQUIRED freetype2)
+pkg_check_modules(X11_XCB REQUIRED x11-xcb)
+pkg_check_modules(XKB_X11 REQUIRED xkbcommon-x11)
 
 # for some reason using pkg_get_variable doesn't work
 execute_process(
@@ -30,6 +32,7 @@ execute_process(
 
 set(AGT_SOURCES
     src/event.cpp
+    src/input.cpp
 
     src/wl/wl.cpp
     src/wl/window.cpp
@@ -85,6 +88,8 @@ target_include_directories(agt PUBLIC
     ${EGL_INCLUDE_DIRS}
     ${OPENGL_INCLUDE_DIRS}
     ${FREETYPE_INCLUDE_DIRS}
+    ${X11_XCB_INCLUDE_DIRS}
+    ${XKB_X11_INCLUDE_DIRS}
 )
 
 target_link_libraries(agt PUBLIC
@@ -98,6 +103,8 @@ target_link_libraries(agt PUBLIC
     ${XKB_LIBRARIES}
     ${EGL_LIBRARIES}
     ${FREETYPE_LIBRARIES}
+    ${X11_XCB_LIBRARIES}
+    ${XKB_X11_LIBRARIES}
 )
 
 set(AGT_TEST_SOURCES

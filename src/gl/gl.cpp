@@ -27,7 +27,7 @@ std::string source_to_str(GLenum source) {
         case GL_DEBUG_SOURCE_OTHER: return "OTHER";
     }
 
-    std::unreachable();
+    dwhbll::debug::unreachable();
 }
 
 std::string type_to_str(GLenum type) {
@@ -43,7 +43,7 @@ std::string type_to_str(GLenum type) {
         case GL_DEBUG_TYPE_OTHER: return "OTHER";
     }
 
-    std::unreachable();
+    dwhbll::debug::unreachable();
 }
 
 void gl_debug(GLenum source, GLenum type, GLuint id, GLenum severity,
@@ -86,7 +86,7 @@ std::string egl_error_to_str(EGLenum error) {
         case EGL_BAD_SURFACE: return "BAD_SURFACE";
         case EGL_CONTEXT_LOST: return "CONTEXT_LOST";
     }
-    std::unreachable();
+    dwhbll::debug::unreachable();
 }
 
 std::string egl_msg_type_to_str(EGLint type) {
@@ -96,7 +96,7 @@ std::string egl_msg_type_to_str(EGLint type) {
         case EGL_DEBUG_MSG_WARN_KHR: return "WARN";
         case EGL_DEBUG_MSG_INFO_KHR: return "INFO";
     }
-    std::unreachable();
+    dwhbll::debug::unreachable();
 }
 
 

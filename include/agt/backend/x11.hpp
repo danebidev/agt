@@ -6,8 +6,8 @@
 
 namespace agt::x11 {
 
-// X11 is mainly for testing, just becaues it's faster
-// to write than a proper wayland backend
+// The X11 backend is mainly for testing, just because
+// it's faster to write than a proper wayland backend
 struct Backend : public backend::Backend {
     Backend(utils::EventLoop& el);
 
@@ -23,6 +23,7 @@ struct Backend : public backend::Backend {
     utils::Signal<XKeyPressedEvent> key_pressed;
 
 private:
+    input::Keyboard keyboard;
     std::unordered_map<::Window, backend::Window*> windows;
 
     ::Display *dpy;

@@ -1,11 +1,14 @@
 #include <agt/backend/x11.hpp>
 
-#include <chrono>
-#include <sys/timerfd.h>
-
+#include <X11/Xlib-xcb.h>
+#include <X11/extensions/XKB.h>
+#include <xkbcommon/xkbcommon-x11.h>
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
+
 #include <unistd.h>
+#include <chrono>
+#include <sys/timerfd.h>
 
 using namespace dwhbll::debug;
 using namespace dwhbll::console;
@@ -27,6 +30,20 @@ Backend::Backend(utils::EventLoop& el) {
 
     XSync(dpy, false);
     drain_events();
+
+    xcb_connection_t* conn = XGetXCBConnection(dpy);
+
+    if (!xkb_x11_setup_xkb_extension(
+            conn, 
+            XKB_X11_MIN_MAJOR_XKB_VERSION,
+            XKB_X11_MIN_MINOR_XKB_VERSION,
+            XKB_X11_SETUP_XKB_EXTENSION_NO_FLAGS,
+            nullptr, nullptr, nullptr, nullptr)) {
+        panic("x11: failed to setup XKB extension");
+    }
+    XSync(dpy, false);
+
+    keyboard.setKeymapFromX11(conn);
 
     int fd = ConnectionNumber(dpy);
     el.pre_poll.subscribe([&](auto unsub) {
@@ -133,6 +150,14 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
     backend.drain_events();
 }
 
+input::MouseButton from_x11_button(uint32_t x11_button) {
+    if(x11_button == 0)
+        trace("x11: received AnyButton?");
+    else if(x11_button - 1 > static_cast<int>(input::MouseButton::SCROLL_RIGHT))
+        trace("x11: received button press '{}'", x11_button);
+    return static_cast<input::MouseButton>(x11_button - 1);
+}
+
 void Window::handle_event(const XEvent& ev) {
     switch (ev.type) {
         case MapNotify:
@@ -160,19 +185,22 @@ void Window::handle_event(const XEvent& ev) {
             break;
         case ButtonPress:
             trace("x11: ButtonPress {}", ev.xbutton.button);
-            input.mouse_down(static_cast<input::MouseButton>(ev.xbutton.button + 1));
+            input.mouse_down(from_x11_button(ev.xbutton.button));
             break;
         case ButtonRelease:
             trace("x11: ButtonRelease {}", ev.xbutton.button);
-            input.mouse_up(static_cast<input::MouseButton>(ev.xbutton.button + 1));
+            input.mouse_up(from_x11_button(ev.xbutton.button));
             break;
         case KeyPress:
             trace("x11: KeyPress");
+            backend.keyboard.feedKey(ev.xkey.keycode, true, input);
             break;
         case KeyRelease:
             trace("x11: KeyRelease");
+            backend.keyboard.feedKey(ev.xkey.keycode, false, input);
             break;
         case MotionNotify:
+            input.mouse_move({ now(), { ev.xmotion.x, ev.xmotion.y } });
             trace("x11: MotionNotify");
             break;
         default:
