@@ -164,6 +164,11 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
 #endif
 
     EGLint num_config;
+    // Some drivers require a surface to be bound for opengl to actually work
+    // so we create a 1x1 pbuffer as an hack, since it's convenient being able
+    // to load gl function pointers and create shader programing here.
+    // Some drivers don't support pbuffers with the wayland backend, in those
+    // cases we just use no surface and hope.
     EGLint config_attribs[] = {
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
         EGL_RED_SIZE, 8,
@@ -174,9 +179,22 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
         EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
         EGL_NONE
     };
-
     eglChooseConfig(egl_display, config_attribs, &egl_config, 1, &num_config);
-    ASSERT(num_config == 1);
+    bool pbuffer_hack = num_config == 1;
+    if(!pbuffer_hack) {
+        EGLint config_attribs[] = {
+            EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+            EGL_RED_SIZE, 8,
+            EGL_GREEN_SIZE, 8,
+            EGL_BLUE_SIZE, 8,
+            EGL_ALPHA_SIZE, 8,
+            EGL_DEPTH_SIZE, 8,
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+            EGL_NONE
+        };
+        eglChooseConfig(egl_display, config_attribs, &egl_config, 1, &num_config);
+        ASSERT(num_config == 1);
+    }
 
     EGLint ctx_attribs[] = {
         EGL_CONTEXT_MAJOR_VERSION, 4,
@@ -189,26 +207,31 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
     };
     egl_context = eglCreateContext(egl_display, egl_config, EGL_NO_CONTEXT, ctx_attribs);
 
-    // Some drivers (looking at you nvidia) require a surface to be bound
-    // to actually have opengl calls work, and since it's so convenient to
-    // initialize everything here, we create a 1x1 buffer to set as current.
-    EGLint pbuffer_attribs[] = {
-        EGL_WIDTH, 1,
-        EGL_HEIGHT, 1,
-        EGL_NONE,
-    };
+    if(pbuffer_hack) {
+        trace("egl: not using 1x1 pbuffer");
+        EGLint pbuffer_attribs[] = {
+            EGL_WIDTH, 1,
+            EGL_HEIGHT, 1,
+            EGL_NONE,
+        };
 
-    EGLSurface egl_surface = eglCreatePbufferSurface(
-        egl_display,
-        egl_config,
-        pbuffer_attribs
-    );
+        EGLSurface egl_surface = eglCreatePbufferSurface(
+            egl_display,
+            egl_config,
+            pbuffer_attribs
+        );
 
-    if (egl_surface == EGL_NO_SURFACE)
-        panic("egl: failed to create pbuffer surface");
+        if (egl_surface == EGL_NO_SURFACE)
+            panic("egl: failed to create pbuffer surface");
 
-    if (!eglMakeCurrent(egl_display, egl_surface, egl_surface, egl_context))
-        panic("egl: eglMakeCurrent failed");
+        if (!eglMakeCurrent(egl_display, egl_surface, egl_surface, egl_context))
+            panic("egl: eglMakeCurrent failed");
+    }
+    else {
+        trace("egl: not using 1x1 pbuffer hack");
+        if (!eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, egl_context))
+            panic("egl: eglMakeCurrent failed");
+    }
 
     TRACE_FUNC("loading gl func pointers");
     glbinding::initialize(eglGetProcAddress, false);

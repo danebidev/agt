@@ -18,8 +18,6 @@ const struct wl_callback_listener wl_surface_frame_list = {
 };
 
 void wl_surface_frame(void* data, wl_callback* cb, uint32_t time) {
-    TRACE_FUNC();
-
     Window* window = static_cast<Window*>(data);
     ASSERT(cb == window->frame_cb);
     wl_callback_destroy(window->frame_cb);
@@ -36,10 +34,8 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
 
     Window* window = static_cast<Window*>(data);
 
-    if(window->state.width != window->pending_state.width 
-       || window->state.height != window->pending_state.height) {
-        window->state.width = window->pending_state.width;
-        window->state.height = window->pending_state.height;
+    if(window->state != window->pending_state) {
+        window->state = window->pending_state;
         if(window->egl_window)
             wl_egl_window_resize(window->egl_window.get(), window->state.width,
                                  window->state.height, 0, 0);
@@ -50,7 +46,6 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
 
     if(!window->configured) {
         window->configured = true;
-        window->init_complete();
         window->frame_cb = wl_surface_frame(window->wl_surface.get());
         wl_callback_add_listener(window->frame_cb, &wl_surface_frame_list, window);
     }
@@ -117,6 +112,7 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height)
     xdg_toplevel_add_listener(xdg_toplevel.get(), &xdg_toplevel_list, this);
 
     wl_surface_commit(wl_surface.get());
+    wl_display_roundtrip((wl_display*) backend.native_display());
 }
 
 Window::~Window() {

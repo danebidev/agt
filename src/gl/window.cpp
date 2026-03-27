@@ -46,8 +46,44 @@ void update_texture(Texture& tex) {
 }
 
 void Window::frame(uint32_t diff) {
-    if(!init_done)
-        return;
+    if(!init_done) {
+        if(!backend_window->is_ready())
+            return;
+
+        TRACE_FUNC("window gl init");
+        egl_surface = eglCreateWindowSurface(renderer.display(), renderer.config(), 
+                                             (EGLNativeWindowType) backend_window->native_surface(),
+                                             NULL);
+        make_current();
+        renderer.shader->use();
+        eglSwapInterval(renderer.display(), 0);
+
+        glGenVertexArrays(1, &vao);
+        glBindVertexArray(vao);
+
+        glGenBuffers(1, &vbo);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex), (void*)0);
+        glEnableVertexAttribArray(0);
+
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                              (void*) sizeof(glm::vec3));
+        glEnableVertexAttribArray(1);
+
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                              (void*) (2*sizeof(glm::vec3)));
+        glEnableVertexAttribArray(2);
+
+        glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                              (void*) (2*sizeof(glm::vec3) + sizeof(glm::vec2)));
+        glEnableVertexAttribArray(3);
+
+        glGenBuffers(1, &ebo);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+
+        glBindVertexArray(0);
+        init_done = true;
+    }
 
     make_current();
 
@@ -118,42 +154,9 @@ Window::Window(Renderer& rendering_, backend::Window* window_, ui::UIRoot& ui_ro
         backend_window->frame(0);
     });
 
-    backend_window->init_complete.subscribe([&](auto unsub) {
-        TRACE_FUNC("window gl init");
-        unsub();
-        egl_surface = eglCreateWindowSurface(renderer.display(), renderer.config(), 
-                                             (EGLNativeWindowType) backend_window->native_surface(),
-                                             NULL);
-        make_current();
-        renderer.shader->use();
-        eglSwapInterval(renderer.display(), 0);
-
-        glGenVertexArrays(1, &vao);
-        glBindVertexArray(vao);
-
-        glGenBuffers(1, &vbo);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex), (void*)0);
-        glEnableVertexAttribArray(0);
-
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) sizeof(glm::vec3));
-        glEnableVertexAttribArray(1);
-
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) (2*sizeof(glm::vec3)));
-        glEnableVertexAttribArray(2);
-
-        glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) (2*sizeof(glm::vec3) + sizeof(glm::vec2)));
-        glEnableVertexAttribArray(3);
-
-        glGenBuffers(1, &ebo);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-
-        glBindVertexArray(0);
-        init_done = true;
-    });
+    // TODO: this is an hack
+    if(backend_window->is_ready())
+        frame(0);
 }
 
 Window::~Window() {

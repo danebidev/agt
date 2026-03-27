@@ -39,7 +39,8 @@ private:
 struct Window : public backend::Window {
     Window(Backend& backend, uint32_t width, uint32_t height, std::string title);
 
-    void* native_surface() { return (void*)win; };
+    bool is_ready() const override { return mapped; };
+    void* native_surface() override { return (void*)win; };
 
     void handle_event(const XEvent& ev);
 

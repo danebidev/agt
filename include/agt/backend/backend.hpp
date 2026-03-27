@@ -9,6 +9,10 @@ struct WindowState {
     uint32_t width, height;
 };
 
+inline bool operator==(const WindowState& lhs, const WindowState& rhs) {
+    return lhs.width == rhs.width && lhs.height == rhs.height;
+}
+
 struct Window {
     virtual ~Window() = default;
 
@@ -17,7 +21,8 @@ struct Window {
     utils::Signal<> close;
     utils::Signal<uint32_t> frame; // ms since last frame
     utils::Signal<uint32_t, uint32_t> resize; // new width, height
-    utils::Signal<> init_complete;
+
+    virtual bool is_ready() const = 0;
 
     virtual void* native_surface() = 0;
 };

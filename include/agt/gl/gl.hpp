@@ -38,7 +38,6 @@ private:
     ui::UIRoot& ui_root;
 
     EGLSurface egl_surface = nullptr;
-    uint32_t last_frame_time;
 
     bool init_done = false;
 

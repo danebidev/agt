@@ -32,9 +32,9 @@ int main() {
     dwhbll::console::setWantColors(true);
 
     utils::EventLoop el;
-    wl::Backend backend(el);
+    x11::Backend backend(el);
 
-    WindowPtr window = backend.create_window(1080, 720, "asdf");
+    WindowPtr window = backend.create_window(1080, 720, "foo");
 
     window->close.subscribe([&](auto unsub) { el.stop(); });
 

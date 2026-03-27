@@ -165,7 +165,6 @@ void Window::handle_event(const XEvent& ev) {
             if(mapped) break;
             mapped = true;
             last_frame_ms = now();
-            init_complete();
             break;
         case ConfigureNotify: {
             trace("x11: ConfigureNotify");

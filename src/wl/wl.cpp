@@ -21,17 +21,19 @@ void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
                         const char *interface, uint32_t version) {
     TRACE_FUNC("{} (version {})", interface, version);
 
+    // This prevents other code (like user's code) from binding
+    // other globals so ideally there would be a better way
     Backend *display = static_cast<Backend*>(data);
     
     if(std::string(interface) == wl_compositor_interface.name) {
         TRACE_FUNC("binding wl_compositor (version 5)");
-        display->wl_compositor.reset((struct wl_compositor*) wl_registry_bind(registry, name,
-                                                                &wl_compositor_interface, 5));
+        display->wl_compositor.reset((wl_compositor*) wl_registry_bind(registry, name,
+                                                        &wl_compositor_interface, 5));
     }
     else if(std::string(interface) == xdg_wm_base_interface.name) {
         TRACE_FUNC("binding xdg_wm_base (version 5)");
-        display->xdg_wm_base.reset((struct xdg_wm_base*) wl_registry_bind(registry, name,
-                                                                    &xdg_wm_base_interface, 5));
+        display->xdg_wm_base.reset((xdg_wm_base*) wl_registry_bind(registry, name,
+                                                        &xdg_wm_base_interface, 5));
         xdg_wm_base_add_listener(display->xdg_wm_base.get(), &xdg_wm_base_list, nullptr);
     }
 }

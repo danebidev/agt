@@ -49,6 +49,7 @@ public:
     Window(Backend& display, uint32_t width, uint32_t height);
     ~Window();
 
+    bool is_ready() const override { return configured; };
     void* native_surface() override { return egl_window.get(); };
 
 private:
