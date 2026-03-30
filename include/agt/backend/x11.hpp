@@ -50,8 +50,6 @@ private:
     ::Window win;
     ::Atom wm_delete;
 
-    input::Input input;
-
     friend Backend;
     bool mapped = false;
     uint64_t last_frame_ms = 0;

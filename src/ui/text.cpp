@@ -87,8 +87,8 @@ void TextRendering::load_font() {
 
     // Only load the first 128 ascii characters initially.
     // Other characters will be lazy loaded when necessary
-    for (unsigned char c = 0; c < 128; c++) {
-        characters.insert(std::pair<char8_t, Character>(c, Character(face, c)));
+    for (int c = 0; c < 128; c++) {
+        characters.emplace(c, Character(face, c));
     }
 }
 

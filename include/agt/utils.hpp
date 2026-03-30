@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_uint2.hpp>
 
 namespace agt {
 
@@ -37,6 +39,10 @@ struct rect {
         : x(x_), y(y_), z(z_), w(s.width), h(s.height) {}
     rect(uint32_t x_, uint32_t y_, uint32_t z_, uint32_t w_, uint32_t h_)
         : x(x_), y(y_), z(z_), w(w_), h(h_) {}
+
+    bool contains(glm::uvec2 p) const {
+        return p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+    }
 };
 
 

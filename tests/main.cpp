@@ -9,6 +9,7 @@
 #include <agt/ui/widgets/rect.hpp>
 #include <agt/ui/widgets/label.hpp>
 #include <agt/ui/ui.hpp>
+#include <agt/ui/node.hpp>
 
 #include <csignal>
 #include <dwhbll/console/Logging.h>
@@ -18,7 +19,6 @@ using namespace agt;
 using namespace agt::wl;
 using namespace agt::ui;
 using namespace agt::draw;
-using namespace agt::widget;
 using namespace agt::backend;
 
 void s(int sig) {
@@ -42,12 +42,14 @@ int main() {
     TextRendering text;
 
     Node n = HBox {
-        Label("WINE_CANONICAL_HOLE=skip_volatile_check"),
-        Rectangle { 150, 75, { 0.8, 0.3, 0.6 } }
+        Label { "WINE_CANONICAL_HOLE=skip_volatile_check" },
+        Rectangle { 150, 75, { 0.8, 0.3, 0.6 } },
+        Button {}
     };
 
     UIRoot ui_root(n, { 0.1, 0.4, 0.9 },
                    { window->state.width, window->state.height }, text);
+    ui_root.bind_input(window->input);
     agt::gl::Window gl_window(gl_renderer, window.get(), ui_root);
 
     el.start();

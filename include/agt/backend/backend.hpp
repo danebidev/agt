@@ -17,6 +17,7 @@ struct Window {
     virtual ~Window() = default;
 
     WindowState state;
+    input::Input input;
     
     utils::Signal<> close;
     utils::Signal<uint32_t> frame; // ms since last frame

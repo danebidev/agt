@@ -1,8 +1,8 @@
 #pragma once
 
-#include "agt/ui/ui.hpp"
+#include <agt/ui/ui.hpp>
 
-namespace agt::widget {
+namespace agt::ui {
 
 struct Rectangle {
     size preferred;
@@ -13,16 +13,13 @@ struct Rectangle {
 
     Rectangle(size s, glm::vec3 color_) : preferred(s), color(color_) {}
 
-    size measure(ui::constraints, ui::Node&, ui::Data&) {
+    size measure(constraints, Data&) {
         return preferred;
     }
+    void layout(rect, Data&) {}
 
-    void layout(rect, ui::Node&, ui::Data) {}
-
-    void draw(ui::Node& n, ui::Data data) {
-        data.draw_ctx.add_rect_fill({ n.layout_rect.x, n.layout_rect.y }, 
-                     { n.layout_rect.w, n.layout_rect.h },
-                       color);
+    void draw(rect r, Data& data) {
+        data.draw_ctx.add_rect_fill({ r.x, r.y, r.z }, { r.w, r.h }, color);
     }
 };
 

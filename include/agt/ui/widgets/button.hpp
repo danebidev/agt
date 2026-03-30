@@ -1,26 +1,40 @@
 #pragma once
 
+#include <agt/ui/ui.hpp>
 #include <agt/ui/widgets/label.hpp>
 
-namespace agt::widget {
+#include <memory>
+
+namespace agt::ui {
+
+struct Node;
 
 struct Button {
 private:
-    ui::Node text;
+    std::unique_ptr<Node> label_node;
+    bool pressed = false;
+    bool hovered = false;
 
 public:
     uint32_t padding;
     
-    Button(std::string s = "Click me!", uint32_t padding_ = 15)
-        : text(Label(s)), padding(padding_) {}
+    Button(std::string s = "Click me!", uint32_t padding_ = 15);
 
-    size measure(ui::constraints, ui::Node&, ui::Data&);
-    void layout(rect, ui::Node&, ui::Data&);
-    void draw(ui::Node&, ui::Data&);
+    Button(Button&&) noexcept = default;
+    Button& operator=(Button&&) noexcept = default;
 
-    void set_text(std::string s) {
-        text = Label(s);
-    }
+    Button(const Button&) = delete;
+    Button& operator=(const Button&) = delete;
+
+    size measure(constraints, Data&);
+    void layout(rect, Data&);
+    void draw(rect, Data&);
+
+    bool on_mouse_down(input::MouseButton, rect, Data&);
+    bool on_mouse_up(input::MouseButton, rect, Data&);
+    bool on_mouse_move(glm::vec2, rect, Data&);
+
+    void set_text(std::string s);
 };
 
 }

@@ -101,8 +101,8 @@ public:
     void add_line(const Vertex &v1, const Vertex &v2);
     void add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3, int32_t tex = -1);
 
-    void add_rect(glm::vec2 pos, glm::vec2 size, glm::vec3 color);
-    void add_rect_fill(glm::vec2 pos, glm::vec2 size, glm::vec3 color, int32_t tex = -1);
+    void add_rect(glm::vec3 pos, glm::vec2 size, glm::vec3 color);
+    void add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, int32_t tex = -1);
 };
 
 } // namespace agt::draw

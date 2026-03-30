@@ -1,10 +1,13 @@
 #include <agt/ui/widgets/label.hpp>
 
+#include <agt/ui/node.hpp>
+#include <agt/ui/text.hpp>
+
 #include <dwhbll/console/Logging.h>
 
-namespace agt::widget {
+namespace agt::ui {
 
-size Label::measure(ui::constraints, ui::Node&, ui::Data& data) {
+size Label::measure(constraints, Data& data) {
     uint32_t width = 0;
     for(const auto c : text) {
         auto& character = data.text_render.get_char(c);
@@ -13,11 +16,9 @@ size Label::measure(ui::constraints, ui::Node&, ui::Data& data) {
     return { width, static_cast<uint32_t>(data.text_render.line_height) };
 }
 
-void Label::layout(rect, ui::Node&, ui::Data&) {}
-
-void Label::draw(ui::Node& n, ui::Data& data) {
-    glm::vec2 cur_pos = { static_cast<float>(n.layout_rect.x), 0 };
-    float baseline_y = n.layout_rect.y + data.text_render.ascent;
+void Label::draw(rect r, Data& data) {
+    glm::vec2 cur_pos = { static_cast<float>(r.x), 0 };
+    float baseline_y = r.y + data.text_render.ascent;
 
     for(int i = 0; i < text.size(); ++i) {
         char c = text[i];
@@ -57,7 +58,7 @@ void Label::draw(ui::Node& n, ui::Data& data) {
 
         float top = baseline_y - character.bearing.y;
 
-        data.draw_ctx.add_rect_fill({ cur_pos.x + character.bearing.x, top },
+        data.draw_ctx.add_rect_fill({ cur_pos.x + character.bearing.x, top, static_cast<float>(r.z) },
                                  character.sz, { 1.0f, 1.0f, 1.0f }, index);
         cur_pos.x += static_cast<float>(character.advance >> 6);
     }

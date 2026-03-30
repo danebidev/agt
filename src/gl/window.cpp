@@ -93,9 +93,9 @@ void Window::frame(uint32_t diff) {
     glBindVertexArray(vao);
     ui_root.compute_layout();
     const DrawCtx& draw_ctx = ui_root.draw();
-    if(!draw_ctx.ctx_changed)
-        return;
-    TRACE_FUNC("drawing ui frame");
+    // if(!draw_ctx.ctx_changed)
+    //     return;
+    // TRACE_FUNC("drawing ui frame");
 
     // TODO: use glBufferSubData when possible
     glBufferData(GL_ARRAY_BUFFER, draw_ctx.vertices.size() * sizeof(Vertex),
@@ -120,7 +120,7 @@ void Window::frame(uint32_t diff) {
     for(auto cmd : draw_ctx.cmds) {
         switch(cmd.type) {
         case CmdType::TRIANGLE:
-            TRACE_FUNC("drawing triangle");
+            // TRACE_FUNC("drawing triangle");
             if(cmd.texture != -1) {
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, draw_ctx.textures[cmd.texture].id);
@@ -129,7 +129,7 @@ void Window::frame(uint32_t diff) {
                            (void*) (cmd.first_index * sizeof(uint16_t)));
             break;
         case CmdType::LINE:
-            TRACE_FUNC("drawing lines");
+            // TRACE_FUNC("drawing lines");
             glDrawElements(GL_LINES, cmd.count, GL_UNSIGNED_SHORT,
                            (void*) (cmd.first_index * sizeof(uint16_t)));
             break;

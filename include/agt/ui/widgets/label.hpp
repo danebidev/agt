@@ -1,9 +1,10 @@
 #pragma once
 
-#include <agt/ui/text.hpp>
 #include <agt/ui/ui.hpp>
 
-namespace agt::widget {
+#include <string>
+
+namespace agt::ui {
 
 struct Label {
     std::string text;
@@ -11,9 +12,9 @@ struct Label {
     Label(std::string s = "")
         : text(s) {}
 
-    size measure(ui::constraints, ui::Node&, ui::Data&);
-    void layout(rect, ui::Node&, ui::Data&);
-    void draw(ui::Node&, ui::Data&);
+    size measure(constraints, Data&);
+    void layout(rect, Data&) {};
+    void draw(rect, Data&);
 };
 
 }

@@ -239,6 +239,7 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
     ::gl::glEnable(GL_BLEND);
     ::gl::glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     ::gl::glEnable(GL_DEPTH_TEST);
+    ::gl::glDepthFunc(GL_LEQUAL);
 
 #ifndef NDEBUG
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);

@@ -61,7 +61,7 @@ void DrawCtx::update_size(glm::vec2 size_) {
     if(size == size_)
         return;
     size = size_;
-    proj = glm::ortho(0.0f, size.x, size.y, 0.0f, 0.0f, 100.0f);
+    proj = glm::ortho(0.0f, size.x, size.y, 0.0f, -100.0f, 100.0f);
     ctx_changed = true;
 }
 
@@ -93,16 +93,16 @@ void DrawCtx::add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3,
     });
 }
 
-void DrawCtx::add_rect(glm::vec2 pos, glm::vec2 size, glm::vec3 color) {
-    glm::vec2 p0 = pos;
-    glm::vec2 p1 = pos + glm::vec2(size.x, 0);
-    glm::vec2 p2 = pos + size;
-    glm::vec2 p3 = pos + glm::vec2(0, size.y);
+void DrawCtx::add_rect(glm::vec3 pos, glm::vec2 size, glm::vec3 color) {
+    glm::vec2 p0 = { pos.x, pos.y };
+    glm::vec2 p1 = { pos.x + size.x, pos.y };
+    glm::vec2 p2 = { pos.x + size.x, pos.y + size.y };
+    glm::vec2 p3 = { pos.x, pos.y + size.y };
 
-    Vertex v0 { { p0.x, p0.y, 0.0f }, color, { 0, 0 }, 0.0f };
-    Vertex v1 { { p1.x, p1.y, 0.0f }, color, { 1, 0 }, 0.0f };
-    Vertex v2 { { p2.x, p2.y, 0.0f }, color, { 1, 1 }, 0.0f };
-    Vertex v3 { { p3.x, p3.y, 0.0f }, color, { 0, 1 }, 0.0f };
+    Vertex v0 { { p0.x, p0.y, pos.z }, color, { 0, 0 }, 0.0f };
+    Vertex v1 { { p1.x, p1.y, pos.z }, color, { 1, 0 }, 0.0f };
+    Vertex v2 { { p2.x, p2.y, pos.z }, color, { 1, 1 }, 0.0f };
+    Vertex v3 { { p3.x, p3.y, pos.z }, color, { 0, 1 }, 0.0f };
 
     add_line(v0, v1);
     add_line(v1, v2);
@@ -110,18 +110,18 @@ void DrawCtx::add_rect(glm::vec2 pos, glm::vec2 size, glm::vec3 color) {
     add_line(v3, v0);
 }
 
-void DrawCtx::add_rect_fill(glm::vec2 pos, glm::vec2 size, glm::vec3 color, int32_t tex) {
-    glm::vec2 p0 = pos;
-    glm::vec2 p1 = pos + glm::vec2(size.x, 0);
-    glm::vec2 p2 = pos + size;
-    glm::vec2 p3 = pos + glm::vec2(0, size.y);
+void DrawCtx::add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, int32_t tex) {
+    glm::vec2 p0 = { pos.x, pos.y };
+    glm::vec2 p1 = { pos.x + size.x, pos.y };
+    glm::vec2 p2 = { pos.x + size.x, pos.y + size.y };
+    glm::vec2 p3 = { pos.x, pos.y + size.y };
 
     float texWeight = tex == -1 ? 0.0f : 1.0f;
 
-    Vertex v0 { { p0.x, p0.y, 0.0f }, color, { 0, 0 }, texWeight };
-    Vertex v1 { { p1.x, p1.y, 0.0f }, color, { 1, 0 }, texWeight };
-    Vertex v2 { { p2.x, p2.y, 0.0f }, color, { 1, 1 }, texWeight };
-    Vertex v3 { { p3.x, p3.y, 0.0f }, color, { 0, 1 }, texWeight };
+    Vertex v0 { { p0.x, p0.y, pos.z }, color, { 0, 0 }, texWeight };
+    Vertex v1 { { p1.x, p1.y, pos.z }, color, { 1, 0 }, texWeight };
+    Vertex v2 { { p2.x, p2.y, pos.z }, color, { 1, 1 }, texWeight };
+    Vertex v3 { { p3.x, p3.y, pos.z }, color, { 0, 1 }, texWeight };
 
     add_triangle(v0, v1, v2, tex);
     add_triangle(v2, v3, v0, tex);

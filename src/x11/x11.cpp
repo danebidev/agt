@@ -183,24 +183,24 @@ void Window::handle_event(const XEvent& ev) {
                 close();
             break;
         case ButtonPress:
-            trace("x11: ButtonPress {}", ev.xbutton.button);
+            // trace("x11: ButtonPress {}", ev.xbutton.button);
             input.mouse_down(from_x11_button(ev.xbutton.button));
             break;
         case ButtonRelease:
-            trace("x11: ButtonRelease {}", ev.xbutton.button);
+            // trace("x11: ButtonRelease {}", ev.xbutton.button);
             input.mouse_up(from_x11_button(ev.xbutton.button));
             break;
         case KeyPress:
-            trace("x11: KeyPress");
+            // trace("x11: KeyPress");
             backend.keyboard.feedKey(ev.xkey.keycode, true, input);
             break;
         case KeyRelease:
-            trace("x11: KeyRelease");
+            // trace("x11: KeyRelease");
             backend.keyboard.feedKey(ev.xkey.keycode, false, input);
             break;
         case MotionNotify:
             input.mouse_move({ now(), { ev.xmotion.x, ev.xmotion.y } });
-            trace("x11: MotionNotify");
+            // trace("x11: MotionNotify");
             break;
         default:
             trace("x11: unknown event ({})", ev.type);
