@@ -1,15 +1,12 @@
+#include "agt/ui/element.hpp"
+#include "agt/ui/layout_context.hpp"
 #include <agt/backend/wl.hpp>
 // #include <agt/backend/wl-input.hpp>
-#include <agt/ui/widgets/button.hpp>
-#include <agt/gl/gl.hpp>
 #include <agt/backend/x11.hpp>
+#include <agt/gl/gl.hpp>
 #include <agt/gl/shaders.hpp>
 #include <agt/ui/text.hpp>
-#include <agt/ui/widgets/hbox.hpp>
-#include <agt/ui/widgets/rect.hpp>
-#include <agt/ui/widgets/label.hpp>
 #include <agt/ui/ui.hpp>
-#include <agt/ui/node.hpp>
 
 #include <csignal>
 #include <dwhbll/console/Logging.h>
@@ -21,9 +18,24 @@ using namespace agt::ui;
 using namespace agt::draw;
 using namespace agt::backend;
 
-void s(int sig) {
-    dwhbll::debug::panic("Signal received: {}", sig);
-}
+void s(int sig) { dwhbll::debug::panic("Signal received: {}", sig); }
+
+struct Application {
+    uint32_t item_width = 300;
+
+    void get_element_tree(LayoutContext& layout_ctx) {
+        layout_ctx.add_element(
+            ElementConfig{.padding = {20, 10, 20, 10},
+                          .gap = 5,
+                          .color = {255, 0, 0},
+                          .children = {ElementConfig{.width = ElementSize::fixed(200),
+                                                     .height = ElementSize::fixed(150),
+                                                     .color = {0, 255, 0}},
+                                       ElementConfig{.width = ElementSize::fixed(item_width),
+                                                     .height = ElementSize::fixed(50),
+                                                     .color = {0, 0, 255}}}});
+    }
+};
 
 int main() {
     signal(SIGABRT, s);
@@ -41,15 +53,12 @@ int main() {
     agt::gl::Renderer gl_renderer(backend, el);
     TextRendering text;
 
-    Node n = HBox {
-        Label { "WINE_CANONICAL_HOLE=skip_volatile_check" },
-        Rectangle { 150, 75, { 0.8, 0.3, 0.6 } },
-        Button {}
-    };
+    Application application;
 
-    UIRoot ui_root(n, { 0.1, 0.4, 0.9 },
-                   { window->state.width, window->state.height }, text);
-    ui_root.bind_input(window->input);
+    UIRoot ui_root([&application](LayoutContext& ctx) { application.get_element_tree(ctx); },
+                   {0.1, 0.4, 0.9},
+                   {window->state.width, window->state.height},
+                   text);
     agt::gl::Window gl_window(gl_renderer, window.get(), ui_root);
 
     el.start();

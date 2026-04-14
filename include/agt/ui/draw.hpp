@@ -30,7 +30,7 @@ struct Texture {
     };
 
     uint32_t id;
-    size sz;
+    Size sz;
     Status status;
 
     // RGBA data that must be uploaded

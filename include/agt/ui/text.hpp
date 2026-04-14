@@ -13,7 +13,7 @@ namespace agt::ui {
 struct Character {
     std::vector<uint8_t> pixels;
 
-    size sz;
+    Size sz;
     glm::ivec2 bearing;
     // in 1/64th pixels
     long advance;

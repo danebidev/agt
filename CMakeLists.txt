@@ -47,10 +47,8 @@ set(AGT_SOURCES
     src/ui/ui.cpp
     src/ui/draw.cpp
     src/ui/text.cpp
-
-    src/ui/widgets/hbox.cpp
-    src/ui/widgets/label.cpp
-    src/ui/widgets/button.cpp
+    src/ui/element.cpp
+    src/ui/layout_context.cpp
 )
 
 set(XMLS

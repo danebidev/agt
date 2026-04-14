@@ -7,17 +7,17 @@
 
 namespace agt {
 
-struct size {
+struct Size {
     uint32_t width = 0;
     uint32_t height = 0;
 
-    friend size operator+(size lhs, const size &rhs) {
+    friend Size operator+(Size lhs, const Size &rhs) {
         lhs.width += rhs.width;
         lhs.height += rhs.height;
         return lhs;
     }
 
-    friend size operator-(size lhs, const size &rhs) {
+    friend Size operator-(Size lhs, const Size &rhs) {
         lhs.width -= rhs.width;
         lhs.height -= rhs.height;
         return lhs;
@@ -35,7 +35,7 @@ struct rect {
     uint32_t w, h;
 
     rect() = default;
-    rect(uint32_t x_, uint32_t y_, uint32_t z_, size s)
+    rect(uint32_t x_, uint32_t y_, uint32_t z_, Size s)
         : x(x_), y(y_), z(z_), w(s.width), h(s.height) {}
     rect(uint32_t x_, uint32_t y_, uint32_t z_, uint32_t w_, uint32_t h_)
         : x(x_), y(y_), z(z_), w(w_), h(h_) {}
