@@ -89,8 +89,9 @@ void Window::frame(uint32_t diff) {
 
     ui_root.set_size(backend_window->state.width, backend_window->state.height);
     glViewport(0, 0, backend_window->state.width, backend_window->state.height);
-
     glBindVertexArray(vao);
+
+    ui_root.update(diff);
     ui_root.compute_layout();
     const DrawCtx& draw_ctx = ui_root.draw();
     // if(!draw_ctx.ctx_changed)

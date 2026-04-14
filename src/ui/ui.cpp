@@ -5,6 +5,10 @@
 
 namespace agt::ui {
 
+void UIRoot::update(uint32_t dt) {
+    callback(dt);
+}
+
 void UIRoot::compute_layout() {
     layout_ctx.begin_layout();
     generator(layout_ctx);
