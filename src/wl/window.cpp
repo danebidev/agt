@@ -25,7 +25,11 @@ void wl_surface_frame(void* data, wl_callback* cb, uint32_t time) {
     window->frame_cb = wl_surface_frame(window->wl_surface.get());
     wl_callback_add_listener(window->frame_cb, &wl_surface_frame_list, window);
 
-    window->frame(time);
+    int diff = time - window->last_frame_time;
+    if(window->last_frame_time == 0)
+        diff = 0;
+    window->last_frame_time = time;
+    window->frame(diff);
     wl_surface_commit(window->wl_surface.get());
 }
 

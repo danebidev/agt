@@ -62,6 +62,7 @@ private:
     wl_callback* frame_cb = nullptr;
     std::unique_ptr<wl_egl_window, decltype(&wl_egl_window_destroy)> egl_window;
 
+    uint64_t last_frame_time = 0;
     bool configured = false;
 };
 
