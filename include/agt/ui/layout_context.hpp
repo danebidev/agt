@@ -10,6 +10,7 @@ class LayoutContext {
     std::vector<Element> element_stack;
     // Actual storage for element, in post-order
     std::vector<Element> post_order_element;
+    uint32_t max_id = 0;
 
   public:
     // Root element properties
@@ -28,7 +29,10 @@ class LayoutContext {
     void close_element();
 };
 
-static void fit_element_height(std::vector<Element>& post_order_elements);
-static void fit_element_width(std::vector<Element>& post_order_elements);
+static uint32_t clamp_value(uint32_t value, Clamp clamp);
+static void fit_element_height(std::vector<Element>& elements_list);
+static void fit_element_width(std::vector<Element>& elements_list);
+static void grow_element_height(std::vector<Element>& elements_list);
+static void grow_element_width(std::vector<Element>& elements_list);
 
 } // namespace agt::ui

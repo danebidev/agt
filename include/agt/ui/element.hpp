@@ -22,11 +22,16 @@ struct Padding {
     uint32_t left;
 };
 
+struct Clamp {
+    uint32_t min, max;
+};
+
 struct ElementSize {
-    enum { FIXED, FIT } size_type;
+    enum { FIXED, FIT, GROW } size_type;
     union {
         uint32_t int_val;
         float_t float_val;
+        Clamp clamp_val;
     };
 
     static constexpr ElementSize fixed(uint32_t constraint) {
@@ -34,8 +39,14 @@ struct ElementSize {
                 .int_val = constraint};
     }
 
-    static constexpr ElementSize fit() {
-        return {.size_type = ElementSize::FIT};
+    static constexpr ElementSize fit(uint32_t min = 0, uint32_t max = 0) {
+        return {.size_type = ElementSize::FIT,
+                .clamp_val = {min, max}};
+    }
+
+    static constexpr ElementSize grow(uint32_t min = 0, uint32_t max = 0) {
+        return {.size_type = ElementSize::GROW,
+                .clamp_val = {min, max}};
     }
 };
 
@@ -56,8 +67,9 @@ struct ElementConfig {
 
 // Internal element data for layout/draw
 struct Element {
-    std::vector<std::vector<Element>::size_type> children_indices = {};
+    std::vector<size_t> children_indices = {};
     uint32_t width = 0, height = 0;
+    uint32_t id;
 
     struct {ElementSize width; ElementSize height;} size_config;
     LayoutDirection direction;
