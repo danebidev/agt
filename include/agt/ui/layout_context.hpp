@@ -35,6 +35,4 @@ class LayoutContext {
     void grow_width();
 };
 
-static uint32_t clamp(uint32_t value, Clamp clamp);
-
 } // namespace agt::ui

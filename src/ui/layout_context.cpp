@@ -1,6 +1,7 @@
 #include "agt/ui/layout_context.hpp"
 #include "agt/ui/element.hpp"
 #include <algorithm>
+#include <cassert>
 
 namespace agt::ui {
 
@@ -63,6 +64,11 @@ void LayoutContext::open_element(ElementConfig config) {
             break;
         }
 
+        case ElementSize::PERCENT: {
+            element.width = config.width.percent_val.min;
+            break;
+        }
+
         default:
             break;
     }
@@ -70,10 +76,16 @@ void LayoutContext::open_element(ElementConfig config) {
     switch (config.height.type) {
         case ElementSize::FIXED: {
             element.height = config.height.int_val;
+            break;
         }
 
         case ElementSize::GROW: {
             element.height = config.height.clamp_val.min;
+            break;
+        }
+
+        case ElementSize::PERCENT: {
+            element.height = config.height.percent_val.min;
             break;
         }
 
@@ -99,24 +111,44 @@ void LayoutContext::fit_height() {
 
         if (element.direction == LayoutDirection::ROW) {
             // the loop add one extra gap so we subtract to counteract
-            element.height = element.padding.top + element.padding.bottom - element.gap;
+            uint32_t height = element.padding.top + element.padding.bottom - element.gap;
+
+            // Fitting to percent sizing is kinda like so:
+            // (1 - total_percent) * height = total_child_height
+            float total_percent = 0;
+            uint32_t child_size = 0;
 
             for (auto child_index : element.children_indices) {
-                element.height += element_list[child_index].height + element.gap;
+                if (element_list[child_index].height_config.type
+                    == ElementSize::PERCENT) {
+                    total_percent +=
+                        element_list[child_index].height_config.percent_val.percent;
+                }
+                else {
+                    child_size += element_list[child_index].height;
+                }
+
+                height += element.gap;
             }
 
-            element.height = clamp(element.height, element.height_config.clamp_val);
+            // if total_percent == 1 (which implies no other child having a concrete size)
+            // all height is valid solution, so we assert that out.
+            // Note that for these case, I'd recommend a concrete-sized parent
+            // ie. Grow, Fixed, Percent (it's solved parent->child so will have
+            // concrete size)
+            assert(total_percent < 1);
+            element.set_height(height + child_size / ( 1-total_percent ));
             continue;
         }
         
-        element.height = 0;
+        uint32_t max_height = 0;
 
         for (auto child_index : element.children_indices) {
-            element.height = std::max(element.height, element_list[child_index].height);
+            max_height = std::max(max_height, element_list[child_index].height);
         }
 
-        element.height += element.padding.top + element.padding.bottom;
-        element.height = clamp(element.height, element.height_config.clamp_val);
+        max_height += element.padding.top + element.padding.bottom;
+        element.set_height(max_height);
     }
 }
 
@@ -126,24 +158,37 @@ void LayoutContext::fit_width() {
 
         if (element.direction == LayoutDirection::COLUMN) {
             // the loop add one extra gap, so a subtraction is needed here
-            element.width = element.padding.left + element.padding.right - element.gap;
+            uint32_t width = element.padding.left + element.padding.right - element.gap;
+
+            float total_percent = 0;
+            uint32_t child_size = 0;
 
             for (auto child_index : element.children_indices) {
-                element.width += element_list[child_index].width + element.gap;
+                if (element_list[child_index].width_config.type
+                    == ElementSize::PERCENT) {
+                    total_percent +=
+                        element_list[child_index].width_config.percent_val.percent;
+                }
+                else {
+                    child_size += element_list[child_index].width;
+                }
+
+                width += element.gap;
             }
 
-            element.width = clamp(element.width, element.width_config.clamp_val);
+            assert(total_percent < 1);
+            element.set_width(width + child_size / (1 - total_percent));
             continue;
         }
 
-        element.width = 0;
-
+        uint32_t max_width = 0;
+        
         for (auto child_index : element.children_indices) {
-            element.width = std::max(element.width, element_list[child_index].width);
+            max_width = std::max(max_width, element_list[child_index].width);
         }
 
-        element.width += element.padding.left + element.padding.right;
-        element.width = clamp(element.width, element.width_config.clamp_val);
+        max_width += element.padding.left + element.padding.right;
+        element.set_width(max_width);
     }
 }
 
@@ -157,7 +202,19 @@ void LayoutContext::grow_height() {
             continue;
         }
 
-        uint32_t extra_height = element.height - element.padding.top - element.padding.bottom;
+        uint32_t content_height = element.height - element.padding.top - element.padding.bottom;
+        uint32_t child_height = content_height
+                                - (element.children_indices.size() - 1) * element.gap;
+
+        // Percent sizing go here, as if the parent is grow, it must have been grown
+        // by their grandparent.
+        for (auto child_index : element.children_indices) {
+            if (element_list[child_index].height_config.type != ElementSize::PERCENT) {
+                continue;
+            }
+
+            element_list[child_index].set_height(child_height);
+        }
 
         if (element.direction == LayoutDirection::COLUMN) {
             // Column layout so just make grow span the element
@@ -166,9 +223,7 @@ void LayoutContext::grow_height() {
                     continue;
                 }
 
-                element_list[child_index].height = clamp(
-                    extra_height, element_list[child_index].height_config.clamp_val
-                ); 
+                element_list[child_index].set_height(content_height);
             }
 
             continue;
@@ -176,13 +231,13 @@ void LayoutContext::grow_height() {
 
         // Row layout; calculate remaining size.
         // Add one extra gap to offset the extra removed gap in loop
-        extra_height += element.gap;
+        content_height += element.gap;
 
         std::vector<size_t> grow_child_ref;
         grow_child_ref.reserve(element.children_indices.size());
 
         for (auto child_index : element.children_indices) {
-            extra_height -= element_list[child_index].height + element.gap;
+            content_height -= element_list[child_index].height + element.gap;
 
             if (element_list[child_index].height_config.type == ElementSize::GROW) {
                 grow_child_ref.push_back(child_index);
@@ -190,7 +245,7 @@ void LayoutContext::grow_height() {
         }
 
         // Shrinking is not possible since everything start at min_size.
-        if (extra_height <= 0 || grow_child_ref.size() == 0) {
+        if (content_height <= 0 || grow_child_ref.size() == 0) {
             continue;
         }
 
@@ -202,9 +257,9 @@ void LayoutContext::grow_height() {
         size_t cr_index = 1;
         uint32_t grow_amount = 0;
 
-        while (extra_height > 0) {
+        while (content_height > 0 && grow_child_ref.size() > 0) {
             if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
-                grow_amount = extra_height / grow_child_ref.size();
+                grow_amount = content_height / grow_child_ref.size();
             }
             else {
                 size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
@@ -216,7 +271,7 @@ void LayoutContext::grow_height() {
 
                 grow_amount = std::min(
                     element_list[a].height - element_list[b].height,
-                    extra_height / (uint32_t) cr_index
+                    content_height / (uint32_t) cr_index
                 );
             }
            
@@ -229,22 +284,19 @@ void LayoutContext::grow_height() {
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
                 size_t child_index = grow_child_ref[ref_index];
 
-                element_list[child_index].height += grow_amount;
-                extra_height -= grow_amount;
+                uint32_t expected_height = element_list[child_index].height + grow_amount;
 
-                uint32_t clamped_height =
-                    clamp(element_list[child_index].height,
-                          element_list[child_index].height_config.clamp_val);
+                element_list[child_index].set_height(
+                    element_list[child_index].height + grow_amount    
+                );
 
-                if (element_list[child_index].height > clamped_height) {
-                    extra_height += element_list[child_index].height - clamped_height;
+                if (expected_height > element_list[child_index].height) {                    
+                    content_height += expected_height - element_list[child_index].height;
 
                     grow_child_ref.erase(grow_child_ref.begin() + ref_index);
                     ref_index -= 1;
                     cr_index -= 1;
                 }
-
-                element_list[child_index].height = clamped_height;
             }
         }
     }
@@ -260,7 +312,19 @@ void LayoutContext::grow_width() {
             continue;
         }
 
-        uint32_t extra_width = element.width - element.padding.left - element.padding.right;
+        uint32_t content_width = element.width - element.padding.left - element.padding.right;
+        uint32_t child_width = content_width
+                                - (element.children_indices.size() - 1) * element.gap;
+
+        // Percent sizing go here, as if the parent is grow, it must have been grown
+        // by their grandparent.
+        for (auto child_index : element.children_indices) {
+            if (element_list[child_index].width_config.type != ElementSize::PERCENT) {
+                continue;
+            }
+
+            element_list[child_index].set_width(child_width);
+        }
 
         if (element.direction == LayoutDirection::ROW) {
             // Row layout so just make grow span the element
@@ -269,9 +333,7 @@ void LayoutContext::grow_width() {
                     continue;
                 }
 
-                element_list[child_index].width = clamp(
-                    extra_width, element_list[child_index].width_config.clamp_val
-                );
+                element_list[child_index].set_width(content_width);
             }
 
             continue;
@@ -279,13 +341,13 @@ void LayoutContext::grow_width() {
 
         // Column layout; calculate remaining size.
         // Add one extra gap to offset the extra removed gap in loop
-        extra_width += element.gap;
+        content_width += element.gap;
 
         std::vector<size_t> grow_child_ref;
         grow_child_ref.reserve(element.children_indices.size());
 
         for (auto child_index : element.children_indices) {
-            extra_width -= element_list[child_index].width + element.gap;
+            content_width -= element_list[child_index].width + element.gap;
 
             if (element_list[child_index].width_config.type == ElementSize::GROW) {
                 grow_child_ref.push_back(child_index);
@@ -293,7 +355,7 @@ void LayoutContext::grow_width() {
         }
 
         // Shrinking is not possible since everything start at min_size.
-        if (extra_width <= 0 || grow_child_ref.size() == 0) {
+        if (content_width <= 0 || grow_child_ref.size() == 0) {
             continue;
         }
 
@@ -305,9 +367,9 @@ void LayoutContext::grow_width() {
         size_t cr_index = 1;
         uint32_t grow_amount = 0;
 
-        while (extra_width > 0) {
+        while (content_width > 0 && grow_child_ref.size() > 0) {
             if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
-                grow_amount = extra_width / grow_child_ref.size();
+                grow_amount = content_width / grow_child_ref.size();
             }
             else {
                 size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
@@ -319,7 +381,7 @@ void LayoutContext::grow_width() {
 
                 grow_amount = std::min(
                     element_list[a].width - element_list[b].width,
-                    extra_width / (uint32_t) cr_index
+                    content_width / (uint32_t) cr_index
                 );
             }
 
@@ -332,36 +394,23 @@ void LayoutContext::grow_width() {
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
                 size_t child_index = grow_child_ref[ref_index];
 
-                element_list[child_index].width += grow_amount;
-                extra_width -= grow_amount;
+                uint32_t expected_width = element_list[child_index].width + grow_amount;
 
-                uint32_t clamped_width =
-                    clamp(element_list[child_index].width,
-                          element_list[child_index].width_config.clamp_val);
+                element_list[child_index].set_width(
+                    element_list[child_index].width + grow_amount
+                );
+                content_width -= grow_amount;
 
-                if (element_list[child_index].width > clamped_width) {
-                    extra_width += element_list[child_index].width - clamped_width;
+                if (expected_width > element_list[child_index].width) {
+                    content_width += expected_width - element_list[child_index].width;
 
                     grow_child_ref.erase(grow_child_ref.begin() + ref_index);
                     ref_index -= 1;
                     cr_index -= 1;
                 }
-
-                element_list[child_index].width = clamped_width;
             }
         }
     }
-}
-
-// -------
-
-static uint32_t clamp(uint32_t value, Clamp clamp) {
-    // ignore invalid max value
-    if (clamp.max <= clamp.min) {
-        return std::max(value, clamp.min);
-    }
-     
-    return std::min(std::max(value, clamp.min), clamp.max);
 }
 
 } // namespace agt::ui

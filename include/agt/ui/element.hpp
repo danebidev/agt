@@ -23,13 +23,37 @@ struct Padding {
 
 struct Clamp {
     uint32_t min = 0, max = 0;
+
+    constexpr uint32_t clamp(uint32_t value) const {
+        // std::clamp UB if max <= min
+        // we define that case as only clamp min
+        if (max <= min) {
+            return std::max(min, value);
+        }
+
+        return std::min(std::max(min, value), max);
+    }
+};
+
+struct ClampPercent {
+    uint32_t min =  0, max = 0;
+    float_t percent;
+
+    constexpr uint32_t apply(uint32_t value) const {       
+        if (max <= min) {
+            return std::max(min, (uint32_t) (value * percent));
+        }
+
+        return std::min(std::max(min, (uint32_t) (value * percent)), max);
+    }
 };
 
 struct ElementSize {
-    enum { FIXED, FIT, GROW } type;
+    enum { FIXED, FIT, GROW, PERCENT } type;
     union {
         uint32_t int_val;
         Clamp clamp_val;
+        ClampPercent percent_val;
     };
 
     static constexpr ElementSize fixed(uint32_t constraint) {
@@ -45,6 +69,11 @@ struct ElementSize {
     static constexpr ElementSize grow(Clamp constraint = {0, 0}) {
         return {.type = ElementSize::GROW,
                 .clamp_val = constraint};
+    }
+
+    static constexpr ElementSize percent(ClampPercent constraint = {0, 0, 0.5}) {
+        return {.type = ElementSize::PERCENT,
+                .percent_val = constraint};
     }
 };
 
@@ -74,10 +103,11 @@ struct Element {
     Padding padding;
     uint32_t gap;
     Color color;
-
     std::vector<size_t> children_indices = {};
 
-    void draw(Cursor cursor, Data& data, std::vector<Element> &element_list);
+    void draw(Cursor cursor, Data& data, std::vector<Element>& element_list) const;
+    void set_width(uint32_t width);
+    void set_height(uint32_t height);
 };
 
 } // namespace agt::ui

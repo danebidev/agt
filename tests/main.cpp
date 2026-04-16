@@ -21,36 +21,43 @@ using namespace agt::backend;
 void s(int sig) { dwhbll::debug::panic("Signal received: {}", sig); }
 
 struct Application {
-    uint32_t item_width = 400;
+    uint32_t item_width = 300;
     int8_t direction = 1;
 
     void update(uint32_t dt) {
-        item_width += 5 * direction * (dt / 50.);
+        item_width += 5 * direction * (dt / 70.);
 
-        if (item_width > 600 || item_width < 200) {
-            direction *= -1;
+        if (item_width > 500) {
+            direction = -1;
+        }
+        else if (item_width < 100) {
+            direction = 1;
         }
     }
 
     void get_element_tree(LayoutContext& layout_ctx) {
         layout_ctx.add_element(
-            ElementConfig{.width = ElementSize::fixed(item_width),
+            ElementConfig{.width = ElementSize::fit(),
                           .direction = LayoutDirection::COLUMN,
                           .padding = {20, 10, 20, 10},
                           .gap = 5,
                           .color = {255, 0, 0},
-                          .children = {ElementConfig{.width = ElementSize::grow(),
-                                                     .height = ElementSize::fixed(150),
-                                                     .color = {0, 255, 0}},
-                                       ElementConfig{.width = ElementSize::grow({100, 200}),
-                                                     .height = ElementSize::grow({0, 50}),
-                                                     .color = {0, 0, 255}}}});
+                          .children = {
+                            ElementConfig{
+                                .width = ElementSize::percent(ClampPercent{.percent = 0.3}),
+                                .height = ElementSize::fixed(150),
+                                .color = {0, 255, 0}},
+                            ElementConfig{
+                                .width = ElementSize::fixed(item_width),
+                                .height = ElementSize::grow(),
+                                .color = {0, 0, 255}}}});
     }
 };
 
 int main() {
     signal(SIGABRT, s);
     signal(SIGSEGV, s);
+    signal(SIGFPE, s);
     dwhbll::console::setLevel(dwhbll::console::Level::TRACE);
     dwhbll::console::setWantColors(true);
 
