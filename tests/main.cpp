@@ -42,8 +42,8 @@ struct Application {
                           .children = {ElementConfig{.width = ElementSize::grow(),
                                                      .height = ElementSize::fixed(150),
                                                      .color = {0, 255, 0}},
-                                       ElementConfig{.width = ElementSize::grow(0, 200),
-                                                     .height = ElementSize::grow(),
+                                       ElementConfig{.width = ElementSize::grow({100, 200}),
+                                                     .height = ElementSize::grow({0, 50}),
                                                      .color = {0, 0, 255}}}});
     }
 };

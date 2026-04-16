@@ -7,10 +7,11 @@ namespace agt::ui {
 class LayoutContext {
     // Temporary stack to track adding elements
     // The element that is behind the top-most element is the parent
-    std::vector<Element> element_stack;
+    std::vector<Element> stack;
     // Actual storage for element, in post-order
-    std::vector<Element> post_order_element;
-    uint32_t max_id = 0;
+    std::vector<Element> element_list;
+
+    uint32_t max_id;
 
   public:
     // Root element properties
@@ -27,12 +28,13 @@ class LayoutContext {
   private:
     void open_element(ElementConfig config);
     void close_element();
+
+    void fit_height();
+    void fit_width();
+    void grow_height();
+    void grow_width();
 };
 
-static uint32_t clamp_value(uint32_t value, Clamp clamp);
-static void fit_element_height(std::vector<Element>& elements_list);
-static void fit_element_width(std::vector<Element>& elements_list);
-static void grow_element_height(std::vector<Element>& elements_list);
-static void grow_element_width(std::vector<Element>& elements_list);
+static uint32_t clamp(uint32_t value, Clamp clamp);
 
 } // namespace agt::ui
