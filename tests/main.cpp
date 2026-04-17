@@ -37,19 +37,22 @@ struct Application {
 
     void get_element_tree(LayoutContext& layout_ctx) {
         layout_ctx.add_element(
-            ElementConfig{.width = ElementSize::fit(),
+            ElementConfig{.width = ElementSize::fixed(500),
+                          .height = ElementSize::fixed(500),
                           .direction = LayoutDirection::COLUMN,
+                          .align_x = Alignment::END,
+                          .align_y = Alignment::END,
                           .padding = {20, 10, 20, 10},
                           .gap = 5,
                           .color = {255, 0, 0},
                           .children = {
                             ElementConfig{
-                                .width = ElementSize::percent(ClampPercent{.percent = 0.3}),
-                                .height = ElementSize::fixed(150),
+                                .width = ElementSize::fixed(100),
+                                .height = ElementSize::fixed(50),
                                 .color = {0, 255, 0}},
                             ElementConfig{
-                                .width = ElementSize::fixed(item_width),
-                                .height = ElementSize::grow(),
+                                .width = ElementSize::fixed(200),
+                                .height = ElementSize::fixed(100),
                                 .color = {0, 0, 255}}}});
     }
 };

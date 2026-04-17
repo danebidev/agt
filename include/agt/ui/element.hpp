@@ -82,9 +82,16 @@ enum LayoutDirection {
     ROW
 };
 
+enum Alignment {
+    BEGIN = 0,
+    CENTER = 1,
+    END = 2
+};
+
 struct ElementConfig {
     ElementSize width = ElementSize::fit(), height = ElementSize::fit();
     LayoutDirection direction = LayoutDirection::ROW;
+    Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
     Padding padding = {0, 0, 0, 0};
     uint32_t gap = 0;
     Color color = {255, 255, 255};
@@ -100,6 +107,7 @@ struct Element {
 
     uint32_t width = 0, height = 0;
     LayoutDirection direction;
+    Alignment align_x, align_y;
     Padding padding;
     uint32_t gap;
     Color color;

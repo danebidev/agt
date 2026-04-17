@@ -46,6 +46,8 @@ void LayoutContext::open_element(ElementConfig config) {
         .width_config = config.width,
         .height_config = config.height,
         .direction = config.direction,
+        .align_x = config.align_x,
+        .align_y = config.align_y,
         .padding = config.padding,
         .gap = config.gap,        
         .color = config.color,
