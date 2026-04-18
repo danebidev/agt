@@ -21,7 +21,7 @@ class LayoutContext {
     LayoutContext(Color background, Size size) :
         background(background), width(size.width), height(size.height) {}
     void begin_layout();
-    void end_layout();
+    void end_layout(TextRendering& ctx);
     void draw(Data& data);
     void add_element(ElementConfig config);
 
@@ -33,6 +33,7 @@ class LayoutContext {
     void fit_width();
     void grow_height();
     void grow_width();
+    void wrap_text(TextRendering& ctx);
 };
 
 } // namespace agt::ui

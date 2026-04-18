@@ -49,6 +49,7 @@ set(AGT_SOURCES
     src/ui/text.cpp
     src/ui/element.cpp
     src/ui/layout_context.cpp
+    src/ui/utils.cpp
 )
 
 set(XMLS

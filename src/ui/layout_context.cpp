@@ -1,7 +1,9 @@
 #include "agt/ui/layout_context.hpp"
 #include "agt/ui/element.hpp"
+#include "agt/ui/text.hpp"
 #include <algorithm>
 #include <cassert>
+#include <variant>
 
 namespace agt::ui {
 
@@ -16,16 +18,17 @@ void LayoutContext::begin_layout() {
         .height_config = ElementSize::fixed(height),
         .width = static_cast<float>(width),
         .height = static_cast<float>(height),
-        .color = background,
+        .background = background,
     });
 }
 
-void LayoutContext::end_layout() {
+void LayoutContext::end_layout(TextRendering& ctx) {
     // Put the root element on the element list
     element_list.push_back(stack.back());
 
     fit_width();
     grow_width();
+    wrap_text(ctx);
     fit_height();
     grow_height();
 }
@@ -41,6 +44,11 @@ void LayoutContext::add_element(ElementConfig config) {
 }
 
 void LayoutContext::open_element(ElementConfig config) {
+    // Text element cannot hold children.
+    // TODO reflect that in the configuration, somehow?
+    // std::variant<ElementConfig, TextElementConfig, ImageElementConfig, CustomElementConfig>?
+    assert(!std::holds_alternative<TextData>(config.data) || config.children.size() == 0);
+
     Element element = Element {
         .id = max_id,
         .width_config = config.width,
@@ -50,7 +58,8 @@ void LayoutContext::open_element(ElementConfig config) {
         .align_y = config.align_y,
         .padding = config.padding,
         .gap = config.gap,        
-        .color = config.color,
+        .background = config.background,
+        .data = config.data
     };
 
     max_id += 1;
@@ -402,6 +411,93 @@ void LayoutContext::grow_width() {
                 }
             }
         }
+    }
+}
+
+void LayoutContext::wrap_text(TextRendering& ctx) {
+    // TODO maybe move by word and also cache word size?
+    // since text element cannot hold children any direction will work
+    for (auto& element : element_list) {
+        TextData* data = std::get_if<TextData>(&element.data);
+        if (data == nullptr) {
+            continue;
+        }
+
+        const uint32_t space_width = ctx.get_char(32).advance >> 6;
+
+        float max_width = element.width - element.padding.left - element.padding.right;
+        uint32_t line_width = 0;
+        uint32_t word_width = 0;
+        size_t line_end = 0;
+        size_t word_end = 0;
+
+        size_t idx = 0;
+        size_t length = data->content.size();
+
+        while (idx != length) {
+            uint32_t codepoint = get_codepoint(data->content, idx);
+
+            if (codepoint == 32) {
+                word_end = idx - 1;
+
+                if (line_width <= 0 && word_width > max_width) {
+                    data->line_info.push_back({
+                        .limit = word_end,
+                        .width = word_width                              
+                    });
+
+                    word_width = 0;
+                    idx++;
+                    continue;
+                }
+
+                if (line_width + word_width + space_width > max_width) {
+                    data->line_info.push_back({
+                        .limit = line_end,
+                        .width = line_width,                              
+                    });
+
+                    line_end = word_end;
+                    line_width = word_width;
+                    word_width = 0;
+                    idx++;
+                    continue;
+                }
+
+                line_width += word_width + (line_width == 0 ? 0 : space_width);
+                line_end = word_end;
+                word_width = 0;
+                idx++;
+                continue;
+            }
+
+            word_width += ctx.get_char(codepoint).advance >> 6;
+            idx++;
+            continue;
+        }
+
+        // add the remaining line to the context
+        if (line_width > 0) {
+            if (line_width + word_width + space_width > max_width) {
+                data->line_info.push_back({
+                    .limit = line_end,
+                    .width = line_width,                               
+                });
+                data->line_info.push_back({
+                    .limit = idx,
+                    .width = word_width        
+                });
+            }
+            else { 
+                data->line_info.push_back({
+                    .limit = idx,
+                    .width = line_width + word_width + space_width
+                });
+            }
+        }
+
+        // set the height
+        element.height = ctx.line_height * data->line_info.size();
     }
 }
 

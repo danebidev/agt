@@ -8,4 +8,10 @@ struct Data {
     struct TextRendering& text_render;
 };
 
+/*
+Given a string and current index, get the codepoint at index
+and advance the index to the last byte of the codepoint.
+*/
+uint32_t get_codepoint(std::string& data, size_t& idx);
+
 } // namespace agt::ui

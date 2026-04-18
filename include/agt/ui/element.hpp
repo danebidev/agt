@@ -3,11 +3,14 @@
 #include "agt/ui/utils.hpp"
 #include <cstdint>
 #include <glm/ext/vector_float3.hpp>
+#include <variant>
 #include <vector>
 
 namespace agt::ui {
 
 using Color = glm::vec3;
+
+struct Element;
 
 struct Cursor {
     float x;
@@ -77,16 +80,49 @@ struct ElementSize {
     }
 };
 
-enum LayoutDirection {
+enum class LayoutDirection {
     COLUMN,
     ROW
 };
 
+// TODO bump to enum class and static cast back to number?
 enum Alignment {
     BEGIN = 0,
     CENTER = 1,
     END = 2
 };
+
+struct LineInfo {
+    size_t limit;
+    uint32_t width;
+};
+
+// enum class TextAlign {
+//     LEFT,
+//     CENTER,
+//     RIGHT
+// };
+
+struct TextData {
+    std::string content;
+    // TODO alignment, font size, font
+    // something like this
+    // size_t / uint32_t font_id;
+    // uint32_t font_size;
+    // TextAlign alignment;
+
+    // has to provide constructor
+    // split out the string; the rest supplied as struct and copied over?
+    TextData(std::string content) : content(content) {}
+
+  private:
+    friend class LayoutContext, class Element;
+    std::vector<LineInfo> line_info = {};
+};
+
+typedef std::function<void(Cursor, Data&, const Element*)> CustomData;
+
+typedef std::variant<std::monostate, TextData, CustomData> ElementData;
 
 struct ElementConfig {
     ElementSize width = ElementSize::fit(), height = ElementSize::fit();
@@ -94,10 +130,10 @@ struct ElementConfig {
     Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
     Padding padding = {0, 0, 0, 0};
     float gap = 0;
-    Color color = {255, 255, 255};
+    Color background = {255, 255, 255};
+    ElementData data = {};
     std::vector<ElementConfig> children = {};
 };
-
 
 // Internal element data for layout/draw
 struct Element {
@@ -110,12 +146,16 @@ struct Element {
     Alignment align_x, align_y;
     Padding padding;
     float gap;
-    Color color;
+    Color background;
+    ElementData data;
     std::vector<size_t> children_indices = {};
 
     void draw(Cursor cursor, Data& data, std::vector<Element>& element_list) const;
     void set_width(float width);
     void set_height(float height);
+
+  private:
+    void draw_text(Cursor cursor, Data& data, TextData payload) const;
 };
 
 } // namespace agt::ui
