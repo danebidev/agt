@@ -10,21 +10,21 @@ namespace agt::ui {
 using Color = glm::vec3;
 
 struct Cursor {
-    uint32_t x;
-    uint32_t y;
+    float x;
+    float y;
 };
 
 struct Padding {
-    uint32_t top;
-    uint32_t right;
-    uint32_t bottom;
-    uint32_t left;
+    float top;
+    float right;
+    float bottom;
+    float left;
 };
 
 struct Clamp {
-    uint32_t min = 0, max = 0;
+    float min = 0, max = 0;
 
-    constexpr uint32_t clamp(uint32_t value) const {
+    constexpr float clamp(float value) const {
         // std::clamp UB if max <= min
         // we define that case as only clamp min
         if (max <= min) {
@@ -36,29 +36,29 @@ struct Clamp {
 };
 
 struct ClampPercent {
-    uint32_t min =  0, max = 0;
-    float_t percent;
+    float min =  0, max = 0;
+    float percent;
 
-    constexpr uint32_t apply(uint32_t value) const {       
+    constexpr float apply(float value) const {       
         if (max <= min) {
-            return std::max(min, (uint32_t) (value * percent));
+            return std::max(min, value * percent);
         }
 
-        return std::min(std::max(min, (uint32_t) (value * percent)), max);
+        return std::min(std::max(min, value * percent), max);
     }
 };
 
 struct ElementSize {
     enum { FIXED, FIT, GROW, PERCENT } type;
     union {
-        uint32_t int_val;
+        float fixed_val;
         Clamp clamp_val;
         ClampPercent percent_val;
     };
 
-    static constexpr ElementSize fixed(uint32_t constraint) {
+    static constexpr ElementSize fixed(float constraint) {
         return {.type = ElementSize::FIXED,
-                .int_val = constraint};
+                .fixed_val = constraint};
     }
 
     static constexpr ElementSize fit(Clamp constraint = {0, 0}) {
@@ -93,7 +93,7 @@ struct ElementConfig {
     LayoutDirection direction = LayoutDirection::ROW;
     Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
     Padding padding = {0, 0, 0, 0};
-    uint32_t gap = 0;
+    float gap = 0;
     Color color = {255, 255, 255};
     std::vector<ElementConfig> children = {};
 };
@@ -105,17 +105,17 @@ struct Element {
     // FIXME since minval is not used during layout/draw can it be shaved off the struct?
     ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 
-    uint32_t width = 0, height = 0;
+    float width = 0, height = 0;
     LayoutDirection direction;
     Alignment align_x, align_y;
     Padding padding;
-    uint32_t gap;
+    float gap;
     Color color;
     std::vector<size_t> children_indices = {};
 
     void draw(Cursor cursor, Data& data, std::vector<Element>& element_list) const;
-    void set_width(uint32_t width);
-    void set_height(uint32_t height);
+    void set_width(float width);
+    void set_height(float height);
 };
 
 } // namespace agt::ui

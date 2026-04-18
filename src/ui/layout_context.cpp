@@ -14,8 +14,8 @@ void LayoutContext::begin_layout() {
         .id = 0,
         .width_config = ElementSize::fixed(width),
         .height_config = ElementSize::fixed(height),
-        .width = width,
-        .height = height,
+        .width = static_cast<float>(width),
+        .height = static_cast<float>(height),
         .color = background,
     });
 }
@@ -57,7 +57,7 @@ void LayoutContext::open_element(ElementConfig config) {
 
     switch (config.width.type) {
         case ElementSize::FIXED: {
-            element.width = config.width.int_val;
+            element.width = config.width.fixed_val;
             break;
         }
 
@@ -77,7 +77,7 @@ void LayoutContext::open_element(ElementConfig config) {
 
     switch (config.height.type) {
         case ElementSize::FIXED: {
-            element.height = config.height.int_val;
+            element.height = config.height.fixed_val;
             break;
         }
 
@@ -113,12 +113,12 @@ void LayoutContext::fit_height() {
 
         if (element.direction == LayoutDirection::ROW) {
             // the loop add one extra gap so we subtract to counteract
-            uint32_t height = element.padding.top + element.padding.bottom - element.gap;
+            float height = element.padding.top + element.padding.bottom - element.gap;
 
             // Fitting to percent sizing is kinda like so:
             // (1 - total_percent) * height = total_child_height
             float total_percent = 0;
-            uint32_t child_size = 0;
+            float child_size = 0;
 
             for (auto child_index : element.children_indices) {
                 if (element_list[child_index].height_config.type
@@ -143,7 +143,7 @@ void LayoutContext::fit_height() {
             continue;
         }
         
-        uint32_t max_height = 0;
+        float max_height = 0;
 
         for (auto child_index : element.children_indices) {
             max_height = std::max(max_height, element_list[child_index].height);
@@ -160,10 +160,10 @@ void LayoutContext::fit_width() {
 
         if (element.direction == LayoutDirection::COLUMN) {
             // the loop add one extra gap, so a subtraction is needed here
-            uint32_t width = element.padding.left + element.padding.right - element.gap;
+            float width = element.padding.left + element.padding.right - element.gap;
 
             float total_percent = 0;
-            uint32_t child_size = 0;
+            float child_size = 0;
 
             for (auto child_index : element.children_indices) {
                 if (element_list[child_index].width_config.type
@@ -183,7 +183,7 @@ void LayoutContext::fit_width() {
             continue;
         }
 
-        uint32_t max_width = 0;
+        float max_width = 0;
         
         for (auto child_index : element.children_indices) {
             max_width = std::max(max_width, element_list[child_index].width);
@@ -204,9 +204,9 @@ void LayoutContext::grow_height() {
             continue;
         }
 
-        uint32_t content_height = element.height - element.padding.top - element.padding.bottom;
-        uint32_t child_height = content_height
-                                - (element.children_indices.size() - 1) * element.gap;
+        float content_height = element.height - element.padding.top - element.padding.bottom;
+        float child_height = content_height
+                             - (element.children_indices.size() - 1) * element.gap;
 
         // Percent sizing go here, as if the parent is grow, it must have been grown
         // by their grandparent.
@@ -257,7 +257,7 @@ void LayoutContext::grow_height() {
 
         // Share the grow value based on size
         size_t cr_index = 1;
-        uint32_t grow_amount = 0;
+        float grow_amount = 0;
 
         while (content_height > 0 && grow_child_ref.size() > 0) {
             if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
@@ -277,16 +277,11 @@ void LayoutContext::grow_height() {
                 );
             }
            
-            // No longer possible to offer any extra space.
-            if (grow_amount <= 0) {
-                break;
-            }
-            
             // Has to remove element mid-iteration so cannot use range/iterator
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
                 size_t child_index = grow_child_ref[ref_index];
 
-                uint32_t expected_height = element_list[child_index].height + grow_amount;
+                float expected_height = element_list[child_index].height + grow_amount;
 
                 element_list[child_index].set_height(
                     element_list[child_index].height + grow_amount    
@@ -314,8 +309,8 @@ void LayoutContext::grow_width() {
             continue;
         }
 
-        uint32_t content_width = element.width - element.padding.left - element.padding.right;
-        uint32_t child_width = content_width
+        float content_width = element.width - element.padding.left - element.padding.right;
+        float child_width = content_width
                                 - (element.children_indices.size() - 1) * element.gap;
 
         // Percent sizing go here, as if the parent is grow, it must have been grown
@@ -367,7 +362,7 @@ void LayoutContext::grow_width() {
 
         // Share the grow value based on width
         size_t cr_index = 1;
-        uint32_t grow_amount = 0;
+        float grow_amount = 0;
 
         while (content_width > 0 && grow_child_ref.size() > 0) {
             if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
@@ -387,16 +382,11 @@ void LayoutContext::grow_width() {
                 );
             }
 
-            // No longer possible to offer any extra space.
-            if (grow_amount <= 0) {
-                break;
-            }
-
             // Has to remove element mid-iteration so cannot use range/iterator
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
                 size_t child_index = grow_child_ref[ref_index];
 
-                uint32_t expected_width = element_list[child_index].width + grow_amount;
+                float expected_width = element_list[child_index].width + grow_amount;
 
                 element_list[child_index].set_width(
                     element_list[child_index].width + grow_amount

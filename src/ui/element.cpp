@@ -1,5 +1,4 @@
 #include "agt/ui/element.hpp"
-#include "dwhbll/console/Logging.h"
 
 namespace agt::ui {
 
@@ -10,8 +9,8 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
     cursor.y += padding.top;
 
     // need total width and total height to get alignments.
-    uint32_t free_width = width - padding.left - padding.right;
-    uint32_t free_height = height - padding.top - padding.bottom;
+    float free_width = width - padding.left - padding.right;
+    float free_height = height - padding.top - padding.bottom;
 
     // aligning along the direction align all item as one
     if (direction == LayoutDirection::COLUMN) {
@@ -19,14 +18,14 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
         for (auto child_index : children_indices) {
             free_width -= element_list[child_index].width + gap;
         }
-        cursor.x += free_width / 2 * align_x;
+        cursor.x += free_width / 2 * static_cast<float>(align_x);
     }
     else {
         free_height += gap;
         for (auto child_index : children_indices) {
             free_height -= element_list[child_index].height + gap;
         }
-        cursor.y += free_height / 2 * align_y;
+        cursor.y += free_height / 2 * static_cast<float>(align_y);
     }
 
     for (auto child_index : children_indices) {
@@ -35,7 +34,10 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
         // aligning against the direction align each element individually
         if (direction == LayoutDirection::COLUMN) {
             child.draw(
-                Cursor {cursor.x, cursor.y + (free_height - child.height) / 2 * align_y},
+                Cursor {
+                    cursor.x,
+                    cursor.y + (free_height - child.height) / 2 * static_cast<float>(align_y)
+                },
                 data,
                 element_list
             );
@@ -43,7 +45,10 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
         }
         else {
             child.draw(
-                Cursor {cursor.x + (free_width - child.width) / 2 * align_x, cursor.y},
+                Cursor {
+                    cursor.x + (free_width - child.width) / 2 * static_cast<float>(align_x),
+                    cursor.y
+                },
                 data,
                 element_list
             );
@@ -52,7 +57,7 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
     }
 }
 
-void Element::set_width(uint32_t value) {
+void Element::set_width(float value) {
     switch (width_config.type) {
         case ElementSize::FIT:
         case ElementSize::GROW:
@@ -68,7 +73,7 @@ void Element::set_width(uint32_t value) {
     }
 }
 
-void Element::set_height(uint32_t value) {
+void Element::set_height(float value) {
     switch (height_config.type) {
         case ElementSize::FIT:
         case ElementSize::GROW:
