@@ -8,8 +8,10 @@ struct overloads : Ts... { using Ts::operator()...; };
 namespace agt::ui {
 
 void Element::draw(Cursor cursor, Data& data, const std::vector<Element>& element_list) const {
-    // idk if I am doing this right
     data.draw_ctx.add_rect_fill({cursor.x, cursor.y, 1}, {width, height}, background);
+
+    cursor.x += padding.left;
+    cursor.y += padding.top;
 
     std::visit(overloads {
         [&, this] (std::monostate){ }, // do nothing
@@ -17,8 +19,8 @@ void Element::draw(Cursor cursor, Data& data, const std::vector<Element>& elemen
         [&, this] (CustomData cb) { cb(cursor, data, this); }
     }, this->data);
 
-    cursor.x += padding.left;
-    cursor.y += padding.top;
+    // skip the mess below if size == 0
+    if (children_indices.size() == 0) { return; }
 
     // need total width and total height to get alignments.
     float free_width = width - padding.left - padding.right;
@@ -102,34 +104,35 @@ void Element::set_height(const float value) {
 }
 
 void Element::draw_text(Cursor cursor, Data& data, const TextData payload) const {
-    cursor.x += padding.left;
-    cursor.y += padding.top;
-
     size_t idx = 0;
-    float line_start = cursor.x;
 
-    for (auto& line : payload.line_info) {
-        cursor.y += data.text_render.ascent;
-    
+    // it is guaranteed that text element does not have siblings.
+    const float line_width = width - padding.left - padding.right;
+
+    for (const auto& line : payload.line_info) {
+        Cursor line_cursor = cursor;
+
+        line_cursor.x += (line_width - line.width) / 2. * static_cast<uint32_t>(payload.config.alignment);
+        line_cursor.y += data.text_render.ascent;
+
         while (idx <= line.limit) {
-            uint32_t codepoint = get_codepoint(payload.content, idx);
-            auto character = data.text_render.get_char(codepoint);
-            int32_t index = data.text_render.get_glyph_texture(data.draw_ctx, codepoint);
+            const uint32_t codepoint = get_codepoint(payload.content, idx);
+            const auto character = data.text_render.get_char(codepoint);
+            const int32_t index = data.text_render.get_glyph_texture(data.draw_ctx, codepoint);
+
             data.draw_ctx.add_rect_fill(
-                {cursor.x + character.bearing.x, cursor.y - character.bearing.y, 1},
+                {line_cursor.x + character.bearing.x, line_cursor.y - character.bearing.y, 1},
                 character.sz,
-                {1., 1., 1.},
+                {0, 0, 0},
                 index
             );
-            cursor.x += character.advance >> 6;
+            line_cursor.x += character.advance >> 6;
             ++idx;
         }
 
         // idx is currently at a break-character.
         ++idx;
-        // advance cursor one line down; already moved by ascent.
-        cursor.x = line_start;
-        cursor.y += data.text_render.line_height - data.text_render.ascent;
+        cursor.y += data.text_render.line_height;
     }   
 }
 

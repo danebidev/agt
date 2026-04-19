@@ -98,15 +98,16 @@ struct LineInfo {
 };
 
 enum class TextAlign {
-    LEFT,
-    CENTER,
-    RIGHT
+    LEFT = 0,
+    CENTER = 1,
+    RIGHT = 2
 };
 
 struct TextConfig {
     // size_t / uint32_t font_id;
     // uint32_t font_size;
-    Color color;
+    // no support for color from backend yet
+    // Color color;
     TextAlign alignment;  
 };
 
@@ -131,7 +132,7 @@ struct ElementConfig {
     Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
     Padding padding = {0, 0, 0, 0};
     float gap = 0;
-    Color background = {255, 255, 255};
+    Color background = {0, 0, 0};
     ElementData data = {};
     std::vector<ElementConfig> children = {};
 };
