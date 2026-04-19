@@ -25,7 +25,7 @@ struct Padding {
 };
 
 struct Clamp {
-    float min = 0, max = 0;
+    const float min = 0, max = 0;
 
     constexpr float clamp(float value) const {
         // std::clamp UB if max <= min
@@ -39,8 +39,8 @@ struct Clamp {
 };
 
 struct ClampPercent {
-    float min =  0, max = 0;
-    float percent;
+    const float min =  0, max = 0;
+    const float percent;
 
     constexpr float apply(float value) const {       
         if (max <= min) {
@@ -93,27 +93,28 @@ enum Alignment {
 };
 
 struct LineInfo {
-    size_t limit;
-    uint32_t width;
+    const size_t limit;
+    const uint32_t width;
 };
 
-// enum class TextAlign {
-//     LEFT,
-//     CENTER,
-//     RIGHT
-// };
+enum class TextAlign {
+    LEFT,
+    CENTER,
+    RIGHT
+};
 
-struct TextData {
-    std::string content;
-    // TODO alignment, font size, font
-    // something like this
+struct TextConfig {
     // size_t / uint32_t font_id;
     // uint32_t font_size;
-    // TextAlign alignment;
+    Color color;
+    TextAlign alignment;  
+};
 
-    // has to provide constructor
-    // split out the string; the rest supplied as struct and copied over?
-    TextData(std::string content) : content(content) {}
+struct TextData {
+    const std::string content;
+    const TextConfig config;
+
+    TextData(std::string content, TextConfig config) : content(content), config(config) {}
 
   private:
     friend class LayoutContext, class Element;
@@ -137,25 +138,25 @@ struct ElementConfig {
 
 // Internal element data for layout/draw
 struct Element {
-    uint32_t id;
+    const uint32_t id;
     // FIXME since minval is not used during layout/draw can it be shaved off the struct?
-    ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
+    const ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 
     float width = 0, height = 0;
-    LayoutDirection direction;
-    Alignment align_x, align_y;
-    Padding padding;
-    float gap;
-    Color background;
+    const LayoutDirection direction;
+    const Alignment align_x, align_y;
+    const Padding padding;
+    const float gap;
+    const Color background;
     ElementData data;
     std::vector<size_t> children_indices = {};
 
-    void draw(Cursor cursor, Data& data, std::vector<Element>& element_list) const;
+    void draw(Cursor cursor, Data& data, const std::vector<Element>& element_list) const;
     void set_width(float width);
     void set_height(float height);
 
   private:
-    void draw_text(Cursor cursor, Data& data, TextData payload) const;
+    void draw_text(Cursor cursor, Data& data, const TextData payload) const;
 };
 
 } // namespace agt::ui

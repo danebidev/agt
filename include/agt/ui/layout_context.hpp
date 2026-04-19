@@ -18,15 +18,15 @@ class LayoutContext {
     uint32_t width, height;
     Color background;
 
-    LayoutContext(Color background, Size size) :
+    LayoutContext(const Color background, const Size size) :
         background(background), width(size.width), height(size.height) {}
     void begin_layout();
     void end_layout(TextRendering& ctx);
     void draw(Data& data);
-    void add_element(ElementConfig config);
+    void add_element(const ElementConfig config);
 
   private:
-    void open_element(ElementConfig config);
+    void open_element(const ElementConfig config);
     void close_element();
 
     void fit_height();

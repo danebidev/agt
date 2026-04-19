@@ -14,7 +14,7 @@
 
 namespace agt::ui {
  
-uint32_t get_codepoint(std::string& data, size_t& idx) {
+uint32_t get_codepoint(const std::string& data, size_t& idx) {
     uint32_t codepoint = 0;
     auto byte_count = 0;
     char temp = data[idx];

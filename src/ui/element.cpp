@@ -7,7 +7,7 @@ struct overloads : Ts... { using Ts::operator()...; };
 
 namespace agt::ui {
 
-void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list) const {
+void Element::draw(Cursor cursor, Data& data, const std::vector<Element>& element_list) const {
     // idk if I am doing this right
     data.draw_ctx.add_rect_fill({cursor.x, cursor.y, 1}, {width, height}, background);
 
@@ -27,20 +27,20 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
     // aligning along the direction align all item as one
     if (direction == LayoutDirection::COLUMN) {
         free_width += gap;
-        for (auto child_index : children_indices) {
+        for (const auto child_index : children_indices) {
             free_width -= element_list[child_index].width + gap;
         }
         cursor.x += free_width / 2 * static_cast<float>(align_x);
     }
     else {
         free_height += gap;
-        for (auto child_index : children_indices) {
+        for (const auto child_index : children_indices) {
             free_height -= element_list[child_index].height + gap;
         }
         cursor.y += free_height / 2 * static_cast<float>(align_y);
     }
 
-    for (auto child_index : children_indices) {
+    for (const auto child_index : children_indices) {
         auto& child = element_list[child_index];
 
         // aligning against the direction align each element individually
@@ -69,7 +69,7 @@ void Element::draw(Cursor cursor, Data& data, std::vector<Element>& element_list
     }
 }
 
-void Element::set_width(float value) {
+void Element::set_width(const float value) {
     switch (width_config.type) {
         case ElementSize::FIT:
         case ElementSize::GROW:
@@ -85,7 +85,7 @@ void Element::set_width(float value) {
     }
 }
 
-void Element::set_height(float value) {
+void Element::set_height(const float value) {
     switch (height_config.type) {
         case ElementSize::FIT:
         case ElementSize::GROW:
@@ -101,7 +101,7 @@ void Element::set_height(float value) {
     }
 }
 
-void Element::draw_text(Cursor cursor, Data& data, TextData payload) const {
+void Element::draw_text(Cursor cursor, Data& data, const TextData payload) const {
     cursor.x += padding.left;
     cursor.y += padding.top;
 

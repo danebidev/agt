@@ -37,13 +37,13 @@ void LayoutContext::draw(Data& data) {
     element_list.back().draw({0, 0}, data, element_list);
 }
 
-void LayoutContext::add_element(ElementConfig config) {
+void LayoutContext::add_element(const ElementConfig config) {
     open_element(config);
-    for (auto& children : config.children) { add_element(children); }
+    for (const auto& children : config.children) { add_element(children); }
     close_element();
 }
 
-void LayoutContext::open_element(ElementConfig config) {
+void LayoutContext::open_element(const ElementConfig config) {
     // Text element cannot hold children.
     // TODO reflect that in the configuration, somehow?
     // std::variant<ElementConfig, TextElementConfig, ImageElementConfig, CustomElementConfig>?
@@ -129,7 +129,7 @@ void LayoutContext::fit_height() {
             float total_percent = 0;
             float child_size = 0;
 
-            for (auto child_index : element.children_indices) {
+            for (const auto child_index : element.children_indices) {
                 if (element_list[child_index].height_config.type
                     == ElementSize::PERCENT) {
                     total_percent +=
@@ -154,7 +154,7 @@ void LayoutContext::fit_height() {
         
         float max_height = 0;
 
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             max_height = std::max(max_height, element_list[child_index].height);
         }
 
@@ -174,7 +174,7 @@ void LayoutContext::fit_width() {
             float total_percent = 0;
             float child_size = 0;
 
-            for (auto child_index : element.children_indices) {
+            for (const auto child_index : element.children_indices) {
                 if (element_list[child_index].width_config.type
                     == ElementSize::PERCENT) {
                     total_percent +=
@@ -194,7 +194,7 @@ void LayoutContext::fit_width() {
 
         float max_width = 0;
         
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             max_width = std::max(max_width, element_list[child_index].width);
         }
 
@@ -205,7 +205,7 @@ void LayoutContext::fit_width() {
 
 void LayoutContext::grow_height() {
     // Size the children from their parent
-    auto end = element_list.rend();
+    const auto end = element_list.rend();
     for (auto it = element_list.rbegin(); it != end; ++it) {
         auto& element = *it;
 
@@ -214,12 +214,12 @@ void LayoutContext::grow_height() {
         }
 
         float content_height = element.height - element.padding.top - element.padding.bottom;
-        float child_height = content_height
-                             - (element.children_indices.size() - 1) * element.gap;
+        const float child_height = content_height
+                                   - (element.children_indices.size() - 1) * element.gap;
 
         // Percent sizing go here, as if the parent is grow, it must have been grown
         // by their grandparent.
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             if (element_list[child_index].height_config.type != ElementSize::PERCENT) {
                 continue;
             }
@@ -229,7 +229,7 @@ void LayoutContext::grow_height() {
 
         if (element.direction == LayoutDirection::COLUMN) {
             // Column layout so just make grow span the element
-            for (auto child_index : element.children_indices) {
+            for (const auto child_index : element.children_indices) {
                 if (element_list[child_index].height_config.type != ElementSize::GROW) {
                     continue;
                 }
@@ -247,7 +247,7 @@ void LayoutContext::grow_height() {
         std::vector<size_t> grow_child_ref;
         grow_child_ref.reserve(element.children_indices.size());
 
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             content_height -= element_list[child_index].height + element.gap;
 
             if (element_list[child_index].height_config.type == ElementSize::GROW) {
@@ -260,9 +260,13 @@ void LayoutContext::grow_height() {
             continue;
         }
 
-        std::sort(grow_child_ref.begin(), grow_child_ref.end(), [this](size_t a, size_t b) {
-            return element_list[a].height < element_list[b].height;           
-        });
+        std::sort(
+            grow_child_ref.begin(),
+            grow_child_ref.end(),
+            [this](const size_t a, const size_t b) {
+                return element_list[a].height < element_list[b].height;           
+            }
+        );
 
         // Share the grow value based on size
         size_t cr_index = 1;
@@ -273,7 +277,7 @@ void LayoutContext::grow_height() {
                 grow_amount = content_height / grow_child_ref.size();
             }
             else {
-                size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
+                const size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
 
                 if (element_list[a].height <= element_list[b].height) {
                     cr_index += 1;
@@ -288,7 +292,7 @@ void LayoutContext::grow_height() {
            
             // Has to remove element mid-iteration so cannot use range/iterator
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
-                size_t child_index = grow_child_ref[ref_index];
+                const size_t child_index = grow_child_ref[ref_index];
 
                 float expected_height = element_list[child_index].height + grow_amount;
 
@@ -310,7 +314,7 @@ void LayoutContext::grow_height() {
 
 void LayoutContext::grow_width() {
     // Size the children, from their parent
-    auto end = element_list.rend();
+    const auto end = element_list.rend();
     for (auto it = element_list.rbegin(); it != end; ++it) {
         auto& element = *it;
 
@@ -319,12 +323,12 @@ void LayoutContext::grow_width() {
         }
 
         float content_width = element.width - element.padding.left - element.padding.right;
-        float child_width = content_width
-                                - (element.children_indices.size() - 1) * element.gap;
+        const float child_width = content_width
+                                  - (element.children_indices.size() - 1) * element.gap;
 
         // Percent sizing go here, as if the parent is grow, it must have been grown
         // by their grandparent.
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             if (element_list[child_index].width_config.type != ElementSize::PERCENT) {
                 continue;
             }
@@ -334,7 +338,7 @@ void LayoutContext::grow_width() {
 
         if (element.direction == LayoutDirection::ROW) {
             // Row layout so just make grow span the element
-            for (auto child_index : element.children_indices) {
+            for (const auto child_index : element.children_indices) {
                 if (element_list[child_index].width_config.type != ElementSize::GROW) {
                     continue;
                 }
@@ -352,7 +356,7 @@ void LayoutContext::grow_width() {
         std::vector<size_t> grow_child_ref;
         grow_child_ref.reserve(element.children_indices.size());
 
-        for (auto child_index : element.children_indices) {
+        for (const auto child_index : element.children_indices) {
             content_width -= element_list[child_index].width + element.gap;
 
             if (element_list[child_index].width_config.type == ElementSize::GROW) {
@@ -365,9 +369,13 @@ void LayoutContext::grow_width() {
             continue;
         }
 
-        std::sort(grow_child_ref.begin(), grow_child_ref.end(), [this](size_t a, size_t b) {
-            return element_list[a].width < element_list[b].width;              
-        });
+        std::sort(
+            grow_child_ref.begin(),
+            grow_child_ref.end(),
+            [this](const size_t a, const size_t b) {
+                return element_list[a].width < element_list[b].width;              
+            }
+        );
 
         // Share the grow value based on width
         size_t cr_index = 1;
@@ -378,7 +386,7 @@ void LayoutContext::grow_width() {
                 grow_amount = content_width / grow_child_ref.size();
             }
             else {
-                size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
+                const size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
 
                 if (element_list[a].width <= element_list[b].width) {
                     cr_index += 1;
@@ -425,17 +433,17 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
 
         const uint32_t space_width = ctx.get_char(32).advance >> 6;
 
-        float max_width = element.width - element.padding.left - element.padding.right;
+        const float max_width = element.width - element.padding.left - element.padding.right;
         uint32_t line_width = 0;
         uint32_t word_width = 0;
         size_t line_end = 0;
         size_t word_end = 0;
 
         size_t idx = 0;
-        size_t length = data->content.size();
+        const size_t length = data->content.size();
 
         while (idx != length) {
-            uint32_t codepoint = get_codepoint(data->content, idx);
+            const uint32_t codepoint = get_codepoint(data->content, idx);
 
             if (codepoint == 32) {
                 word_end = idx - 1;
