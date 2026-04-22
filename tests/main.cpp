@@ -37,51 +37,23 @@ struct Application {
 
     void get_element_tree(LayoutContext& layout_ctx) {
         layout_ctx.add_element(
-            ElementConfig {
-                .width = ElementSize::fixed(item_width),
-                .height = ElementSize::grow(),
-                .direction = LayoutDirection::ROW,
-                .padding = {5, 5, 5, 5},
-                .gap = 15,
-                .background = {0.067, 0.067, 0.106},
-                .children = {
-                    ElementConfig {
-                        .width = ElementSize::grow(),
-                        .height = ElementSize::fixed(0),
-                        .padding = {0, 10, 0, 10},
-                        .data = TextData(
-                            "dwhbll will have a python module that is built against libelogind as a replacement for libsystemd to compile but your distro may not have systemd in the containers, i don't think it's a toplevel my wm thinks it's a version mismatch",
-                            TextConfig {
-                                .alignment = TextAlign::LEFT,
-                            }
-                        )
-                    },
-                    ElementConfig {
-                        .width = ElementSize::grow(),
-                        .height = ElementSize::fixed(0),
-                        .padding = {0, 10, 0, 10},
-                        .data = TextData(
-                            "dwhbll will now build with c++26 tho, with a lot of stuff that you don't have to worry about your tablet moving 0.1cm to the right then you can go chat with them just to force them to run in wayland by default it's bios pass that is required even for booting usb and fix it :xdd:",
-                            TextConfig {
-                                .alignment = TextAlign::CENTER,
-                            }
-                        )
-                    },
-                    ElementConfig {
-                        .width = ElementSize::grow(),
-                        .height = ElementSize::fixed(0),
-                        .padding = {0, 10, 0, 10},
-                        .data = TextData(
-                            "he messaged me like 7 months ago, i read it and forgot to change it for mobile data? i feel like it's just cutting the gameplay short for great british :xdd:",
-                            TextConfig {
-                                .alignment = TextAlign::RIGHT,
-                            }
-                        )
-                    }
-                }
-            }
-        );
-    }
+	            ElementConfig{.width = ElementSize::fixed(500),
+	                          .height = ElementSize::fixed(500),
+	                          .direction = LayoutDirection::COLUMN,
+	                          .align_x = Alignment::END,
+	                          .align_y = Alignment::END,
+	                          .padding = {20, 10, 20, 10},
+	                          .gap = 5,
+	                          .background = {255, 0, 0},
+	                          .children = {
+	                            ElementConfig{
+	                                .width = ElementSize::fixed(100),
+	                                .height = ElementSize::fixed(50),
+	                                .background = {0, 255, 0}},
+	                            ElementConfig{
+	                                .width = ElementSize::fixed(200),
+	                                .height = ElementSize::fixed(100),
+	                                .background = {0, 0, 255}}}});    }
 };
 
 int main() {

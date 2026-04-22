@@ -7,68 +7,14 @@ struct overloads : Ts... { using Ts::operator()...; };
 
 namespace agt::ui {
 
-void Element::draw(Cursor cursor, Data& data, const std::vector<Element>& element_list) const {
-    data.draw_ctx.add_rect_fill({cursor.x, cursor.y, 1}, {width, height}, background);
-
-    cursor.x += padding.left;
-    cursor.y += padding.top;
+void Element::draw(Data& data) const {
+    data.draw_ctx.add_rect_fill({x, y, 1}, {width, height}, background);
 
     std::visit(overloads {
         [&, this] (std::monostate){ }, // do nothing
-        [&, this] (TextData pl)   { draw_text(cursor, data, pl); },
-        [&, this] (CustomData cb) { cb(cursor, data, this); }
+        [&, this] (TextData pl)   { draw_text(data, pl); },
+        [&, this] (CustomData cb) { cb(data, this); }
     }, this->data);
-
-    // skip the mess below if size == 0
-    if (children_indices.size() == 0) { return; }
-
-    // need total width and total height to get alignments.
-    float free_width = width - padding.left - padding.right;
-    float free_height = height - padding.top - padding.bottom;
-
-    // aligning along the direction align all item as one
-    if (direction == LayoutDirection::COLUMN) {
-        free_width += gap;
-        for (const auto child_index : children_indices) {
-            free_width -= element_list[child_index].width + gap;
-        }
-        cursor.x += free_width / 2 * static_cast<float>(align_x);
-    }
-    else {
-        free_height += gap;
-        for (const auto child_index : children_indices) {
-            free_height -= element_list[child_index].height + gap;
-        }
-        cursor.y += free_height / 2 * static_cast<float>(align_y);
-    }
-
-    for (const auto child_index : children_indices) {
-        auto& child = element_list[child_index];
-
-        // aligning against the direction align each element individually
-        if (direction == LayoutDirection::COLUMN) {
-            child.draw(
-                Cursor {
-                    cursor.x,
-                    cursor.y + (free_height - child.height) / 2 * static_cast<float>(align_y)
-                },
-                data,
-                element_list
-            );
-            cursor.x += child.width + gap;
-        }
-        else {
-            child.draw(
-                Cursor {
-                    cursor.x + (free_width - child.width) / 2 * static_cast<float>(align_x),
-                    cursor.y
-                },
-                data,
-                element_list
-            );
-            cursor.y += child.height + gap;
-        }      
-    }
 }
 
 void Element::set_width(const float value) {
@@ -103,8 +49,13 @@ void Element::set_height(const float value) {
     }
 }
 
-void Element::draw_text(Cursor cursor, Data& data, const TextData payload) const {
+void Element::draw_text(Data& data, const TextData payload) const {
     size_t idx = 0;
+
+    Cursor cursor = {
+        .x = x + padding.left,
+        .y = y + padding.top,
+    };
 
     // it is guaranteed that text element does not have siblings.
     const float line_width = width - padding.left - padding.right;

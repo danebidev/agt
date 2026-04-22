@@ -8,6 +8,11 @@ struct Data {
     struct TextRendering& text_render;
 };
 
+struct ElementSlice {
+    size_t offset;
+    size_t length;
+};
+
 /*
 Given a string and current index, get the codepoint at index
 and advance the index to the last byte of the codepoint.

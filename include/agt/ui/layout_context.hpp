@@ -5,35 +5,52 @@
 namespace agt::ui {
 
 class LayoutContext {
-    // Temporary stack to track adding elements
+    // Temporary stack tracking elements
     // The element that is behind the top-most element is the parent
     std::vector<Element> stack;
-    // Actual storage for element, in post-order
+    // Temporary stack tracking childrens
+    std::vector<Element> children_stack;
+
+    // Final backing storage for all elements
     std::vector<Element> element_list;
 
-    uint32_t max_id;
+    // Element tree roots.
+    // We have one main root; floating elements also come with their own roots
+    std::vector<size_t> root_indices;
+
+    // temporary queue for various operations.
+    // probably operate cleaner if we use a reusable pool allocator
+    // and construct a new vector on that allocator every time instead
+    std::vector<size_t> queue;
 
   public:
-    // Root element properties
+    // Screen properties
     uint32_t width, height;
     Color background;
 
     LayoutContext(const Color background, const Size size) :
         background(background), width(size.width), height(size.height) {}
+
     void begin_layout();
-    void end_layout(TextRendering& ctx);
-    void draw(Data& data);
     void add_element(const ElementConfig config);
+    void end_layout(TextRendering& ctx);
+
+    void draw(Data& data);
 
   private:
     void open_element(const ElementConfig config);
     void close_element();
 
+    // Each layout operation need to happen on each root;
     void fit_height();
     void fit_width();
     void grow_height();
     void grow_width();
     void wrap_text(TextRendering& ctx);
+    void position();
+
+    // Add the children idx to the queue
+    void extend_queue(const ElementSlice& slice);
 };
 
 } // namespace agt::ui

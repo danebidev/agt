@@ -81,8 +81,8 @@ struct ElementSize {
 };
 
 enum class LayoutDirection {
-    COLUMN,
-    ROW
+    COLUMN = 0,
+    ROW = 1
 };
 
 // TODO bump to enum class and static cast back to number?
@@ -122,7 +122,7 @@ struct TextData {
     std::vector<LineInfo> line_info = {};
 };
 
-typedef std::function<void(Cursor, Data&, const Element*)> CustomData;
+typedef std::function<void(Data&, const Element*)> CustomData;
 
 typedef std::variant<std::monostate, TextData, CustomData> ElementData;
 
@@ -139,25 +139,24 @@ struct ElementConfig {
 
 // Internal element data for layout/draw
 struct Element {
-    const uint32_t id;
     // FIXME since minval is not used during layout/draw can it be shaved off the struct?
     const ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 
-    float width = 0, height = 0;
+    float x = 0, y = 0, width = 0, height = 0;
     const LayoutDirection direction;
     const Alignment align_x, align_y;
     const Padding padding;
     const float gap;
     const Color background;
     ElementData data;
-    std::vector<size_t> children_indices = {};
+    ElementSlice children_slice;
 
-    void draw(Cursor cursor, Data& data, const std::vector<Element>& element_list) const;
+    void draw(Data& data) const;
     void set_width(float width);
     void set_height(float height);
 
   private:
-    void draw_text(Cursor cursor, Data& data, const TextData payload) const;
+    void draw_text(Data& data, const TextData payload) const;
 };
 
 } // namespace agt::ui
