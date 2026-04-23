@@ -38,9 +38,8 @@ void LayoutContext::end_layout(TextRendering& ctx) {
 
     size_t float_count = 0;
 
-    while (!children_stack.empty()) {
-        Element child = children_stack.back();
-        children_stack.pop_back();
+    for (auto iter = children_stack.cbegin(); iter != children_stack.end(); ++iter) {
+        const Element child = *iter;
 
         if (child.position.type != ElementPosition::FLOW) {
             ++float_count;
@@ -209,12 +208,16 @@ void LayoutContext::close_element() {
     size_t float_count = 0;
     open_element.children_slice.offset = element_list.size();
 
-    // Take out from children_stack amount = child_count and add to backing data
-    for (size_t k = 0; k < open_element.children_slice.length; ++k) {
-        Element child = children_stack.back();
-        children_stack.pop_back();
+    // Since the extra stack also reverse the children order, we need two passes
+    // to A. get them out in insertion order then B. clear from stack.
+    // Why not std::queue? Each group of children must be LIFO.
+    for (
+        auto iter = children_stack.cend() - open_element.children_slice.length; 
+        iter != children_stack.cend();
+        ++iter
+    ) {
+        const Element child = *iter;
 
-        // except floating element.
         if (child.position.type != ElementPosition::FLOW) {
             ++float_count;
             // stack can be borrowed as we do not use for anything right now.
@@ -227,7 +230,13 @@ void LayoutContext::close_element() {
         element_list.push_back(child);
     }
 
+    for (size_t k = 0; k < float_count + open_element.children_slice.length; ++k) {
+        children_stack.pop_back();
+    }
+
     // Resolve floating element later to ensure non-floating children are contiguous.
+    // Why not reverse the order for this? They undergo z-sorting; std::sort is
+    // not stable. Recommend setting proper z level or avoid overlap.
     for (size_t k = 0; k < float_count; k++) {
         Element& child = stack.back();
         id_map[child.id] = element_list.size();
@@ -719,9 +728,7 @@ void LayoutContext::position() {
         }
 
         for (size_t k = 0; k < element.children_slice.length; ++k) {
-            Element& child = element_list[
-                element.children_slice.offset + element.children_slice.length - k - 1
-            ];
+            Element& child = element_list[element.children_slice.offset + k];
 
             if (element.direction == LayoutDirection::COLUMN) {
                 child.x = cursor.x;
@@ -743,7 +750,7 @@ void LayoutContext::position() {
 
 void LayoutContext::extend_queue(const ElementSlice& slice) {
     for (size_t count = 0; count < slice.length; ++count) {
-        queue.push_back(slice.offset + slice.length - count - 1);
+        queue.push_back(slice.offset + count);
     }
 }
 
