@@ -21,39 +21,68 @@ using namespace agt::backend;
 void s(int sig) { dwhbll::debug::panic("Signal received: {}", sig); }
 
 struct Application {
-    uint32_t item_width = 700;
-    int8_t direction = 1;
+    uint32_t frame_time;
+    float width = 200;
+    int direction = 1;
+    AttachPoint attach_point = AttachPoint::TOP_LEFT;
 
     void update(uint32_t dt) {
-        item_width += 5 * direction * (dt / 70.);
+        frame_time = dt;
 
-        if (item_width > 900) {
+        width += dt / 1000. * 150. * direction;
+        if (width > 300) {
             direction = -1;
+            attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
         }
-        else if (item_width < 600) {
+        else if (width < 100) {
             direction = 1;
+            attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
         }
     }
 
     void get_element_tree(LayoutContext& layout_ctx) {
         layout_ctx.add_element(
-	            ElementConfig{.width = ElementSize::fixed(500),
-	                          .height = ElementSize::fixed(500),
-	                          .direction = LayoutDirection::COLUMN,
-	                          .align_x = Alignment::END,
-	                          .align_y = Alignment::END,
-	                          .padding = {20, 10, 20, 10},
-	                          .gap = 5,
-	                          .background = {255, 0, 0},
-	                          .children = {
-	                            ElementConfig{
-	                                .width = ElementSize::fixed(100),
-	                                .height = ElementSize::fixed(50),
-	                                .background = {0, 255, 0}},
-	                            ElementConfig{
-	                                .width = ElementSize::fixed(200),
-	                                .height = ElementSize::fixed(100),
-	                                .background = {0, 0, 255}}}});    }
+            ElementConfig {
+                .position = ElementPosition::absolute(1, {0, 0}),
+                .width = ElementSize::fixed(500),
+                .height = ElementSize::fit(),
+                .data = TextData(std::format("Frametime: {}ms", frame_time)),
+            }
+        );
+
+        layout_ctx.add_element(
+            ElementConfig {
+            .width = ElementSize::grow(),
+            .height = ElementSize::grow(),
+            .direction = LayoutDirection::COLUMN, 
+            .align_x = Alignment::CENTER,
+            .align_y = Alignment::CENTER,
+            .padding = Padding {200, 200, 200, 200},
+            .children = {
+                ElementConfig {
+                .width = ElementSize::fixed(width),
+                .height = ElementSize::fixed(200),
+                .background = {0, 255, 0},
+                .children = {
+                    ElementConfig {
+                        .position = ElementPosition::attach_parent(
+                            1, static_cast<AttachPoint>((static_cast<int>(attach_point) * (direction + 3)) % 9), attach_point
+                        ),
+                        .width = ElementSize::fixed(100),
+                        .height = ElementSize::fixed(100),
+                        .background = {255, 0, 0}
+                    }
+                },
+                },
+                ElementConfig {
+                    .width = ElementSize::fixed(300),
+                    .height = ElementSize::fixed(200),
+                    .background = {0, 0, 255}
+                }
+            },
+            }
+	      );
+    }
 };
 
 int main() {

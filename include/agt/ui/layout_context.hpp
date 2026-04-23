@@ -10,9 +10,11 @@ class LayoutContext {
     std::vector<Element> stack;
     // Temporary stack tracking childrens
     std::vector<Element> children_stack;
-
     // Final backing storage for all elements
     std::vector<Element> element_list;
+
+    // Mapping from id -> element_list index
+    std::vector<size_t> id_map;
 
     // Element tree roots.
     // We have one main root; floating elements also come with their own roots
@@ -22,6 +24,8 @@ class LayoutContext {
     // probably operate cleaner if we use a reusable pool allocator
     // and construct a new vector on that allocator every time instead
     std::vector<size_t> queue;
+
+    size_t max_id;
 
   public:
     // Screen properties

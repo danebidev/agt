@@ -80,16 +80,66 @@ struct ElementSize {
     }
 };
 
+enum class AttachPoint {
+    TOP_LEFT = 0,
+    TOP_CENTER = 1,
+    TOP_RIGHT = 2,
+    CENTER_LEFT = 3,
+    CENTER = 4,
+    CENTER_RIGHT = 5,
+    BOTTOM_LEFT = 6,
+    BOTTOM_CENTER = 7,
+    BOTTOM_RIGHT = 8
+};
+
+struct AttachConfig {
+    // TODO allow setting this
+    // Right now we simply force this to be parent id.
+    size_t id;
+    // attach the child point to the parent point
+    // default to bottom right/top left pair
+    AttachPoint parent = AttachPoint::BOTTOM_RIGHT,
+                child = AttachPoint::TOP_LEFT;
+};
+
+struct ElementPosition {
+    enum { FLOW, ATTACH_PARENT, ABSOLUTE } type;
+    // z_index 0 is reserved.
+    size_t z_index;
+    union {
+        AttachConfig attach;
+        Cursor position;
+    };
+
+    static constexpr ElementPosition flow() {
+        return {.type = ElementPosition::FLOW};
+    }
+
+    static constexpr ElementPosition attach_parent(
+        size_t z_index, AttachPoint parent, AttachPoint child
+    ) {
+        return {
+            .type = ElementPosition::ATTACH_PARENT,
+            .z_index = z_index,
+            .attach = {
+                .parent = parent,
+                .child = child,
+            }
+        };
+    }
+
+    static constexpr ElementPosition absolute(size_t z_index, Cursor position) {
+        return {
+            .type = ElementPosition::ABSOLUTE,
+            .z_index = z_index,
+            .position = position
+        };
+    }
+};
+
 enum class LayoutDirection {
     COLUMN = 0,
     ROW = 1
-};
-
-// TODO bump to enum class and static cast back to number?
-enum Alignment {
-    BEGIN = 0,
-    CENTER = 1,
-    END = 2
 };
 
 struct LineInfo {
@@ -101,6 +151,12 @@ enum class TextAlign {
     LEFT = 0,
     CENTER = 1,
     RIGHT = 2
+};
+
+enum class Alignment {
+    BEGIN = 0,
+    CENTER = 1,
+    END = 2,
 };
 
 struct TextConfig {
@@ -115,7 +171,7 @@ struct TextData {
     const std::string content;
     const TextConfig config;
 
-    TextData(std::string content, TextConfig config) : content(content), config(config) {}
+    TextData(std::string content, TextConfig config = {.alignment = TextAlign::LEFT}) : content(content), config(config) {}
 
   private:
     friend class LayoutContext, class Element;
@@ -127,6 +183,7 @@ typedef std::function<void(Data&, const Element*)> CustomData;
 typedef std::variant<std::monostate, TextData, CustomData> ElementData;
 
 struct ElementConfig {
+    ElementPosition position;
     ElementSize width = ElementSize::fit(), height = ElementSize::fit();
     LayoutDirection direction = LayoutDirection::ROW;
     Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
@@ -138,8 +195,12 @@ struct ElementConfig {
 };
 
 // Internal element data for layout/draw
+// maybe emit a smaller draw-only version?
+// x, y, width, height, background, data
 struct Element {
     // FIXME since minval is not used during layout/draw can it be shaved off the struct?
+    size_t id;
+    ElementPosition position;
     const ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 
     float x = 0, y = 0, width = 0, height = 0;

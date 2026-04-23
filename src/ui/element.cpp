@@ -7,8 +7,8 @@ struct overloads : Ts... { using Ts::operator()...; };
 
 namespace agt::ui {
 
-void Element::draw(Data& data) const {
-    data.draw_ctx.add_rect_fill({x, y, 1}, {width, height}, background);
+void Element::draw(Data& data) const {   
+    data.draw_ctx.add_rect_fill({x, y, 0}, {width, height}, background);
 
     std::visit(overloads {
         [&, this] (std::monostate){ }, // do nothing

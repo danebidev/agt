@@ -10,16 +10,24 @@ namespace agt::ui {
 void LayoutContext::begin_layout() {
     stack.clear();
     children_stack.clear();
+    id_map.clear();
     element_list.clear();
     root_indices.clear();
 
     stack.push_back(Element{
+        .id = 0,
+        .position = {
+            .z_index = 0,
+        },
         .width_config = ElementSize::fixed(width),
         .height_config = ElementSize::fixed(height),
         .width = static_cast<float>(width),
         .height = static_cast<float>(height),
         .background = background,
     });
+
+    id_map.push_back(0);
+    max_id = 1;
 }
 
 void LayoutContext::end_layout(TextRendering& ctx) {
@@ -28,16 +36,52 @@ void LayoutContext::end_layout(TextRendering& ctx) {
     Element& root = stack.back();
     root.children_slice.offset = element_list.size();
 
+    size_t float_count = 0;
+
     while (!children_stack.empty()) {
-        element_list.push_back(children_stack.back());
+        Element child = children_stack.back();
         children_stack.pop_back();
+
+        if (child.position.type != ElementPosition::FLOW) {
+            ++float_count;
+            stack.push_back(child);
+            continue;
+        }
+
+        id_map[child.id] = element_list.size();
+        element_list.push_back(child);
         root.children_slice.length += 1;
+    }
+
+    for (size_t k = 0; k < float_count; k++) {
+        Element child = stack.back();
+        stack.pop_back();
+
+        id_map[child.id] = element_list.size();
+        root_indices.push_back(element_list.size());
+        element_list.push_back(child);
     }
 
     element_list.push_back(root);
     root_indices.push_back(element_list.size() - 1);
 
-    // TODO sort roots by z level
+    // resolve parent id for attach element
+    for (auto& element : element_list) {
+        if (element.position.type != ElementPosition::ATTACH_PARENT) {
+            continue;
+        }
+
+        element.position.attach.id = id_map[element.position.attach.id];
+    }
+
+    // z-sorting
+    std::sort(
+        root_indices.begin(),
+        root_indices.end(),
+        [this](const size_t a, const size_t b) {
+            return element_list[a].position.z_index < element_list[b].position.z_index;
+        }
+    );
 
     for (auto root_index : root_indices) {
         // build the visit queue
@@ -54,6 +98,8 @@ void LayoutContext::end_layout(TextRendering& ctx) {
         fit_height();
         grow_height();
         position();
+
+        queue.clear();
     }
 }
 
@@ -86,8 +132,12 @@ void LayoutContext::open_element(const ElementConfig config) {
     // TODO reflect that in the configuration, somehow?
     // std::variant<ElementConfig, TextElementConfig, ImageElementConfig, CustomElementConfig>?
     assert(!std::holds_alternative<TextData>(config.data) || config.children.size() == 0);
+    // same deal here
+    assert(config.position.type == ElementPosition::FLOW || config.position.z_index != 0);
 
     Element element = Element {
+        .id = max_id,
+        .position = config.position,
         .width_config = config.width,
         .height_config = config.height,
         .direction = config.direction,
@@ -101,6 +151,13 @@ void LayoutContext::open_element(const ElementConfig config) {
             .length = config.children.size()
         }
     };
+
+    if (element.position.type == ElementPosition::ATTACH_PARENT) {
+        element.position.attach.id = stack.back().id;
+    }
+    
+    max_id++;
+    id_map.push_back(0);
 
     switch (config.width.type) {
         case ElementSize::FIXED: {
@@ -146,20 +203,41 @@ void LayoutContext::open_element(const ElementConfig config) {
 }
 
 void LayoutContext::close_element() {
-    // Take out from children_stack amount = child_count and add to backing data
-    Element& open_element = stack.back();
+    Element open_element = stack.back();
+    stack.pop_back();
+
+    size_t float_count = 0;
     open_element.children_slice.offset = element_list.size();
 
+    // Take out from children_stack amount = child_count and add to backing data
     for (size_t k = 0; k < open_element.children_slice.length; ++k) {
-        element_list.push_back(children_stack.back());
+        Element child = children_stack.back();
         children_stack.pop_back();
+
+        // except floating element.
+        if (child.position.type != ElementPosition::FLOW) {
+            ++float_count;
+            // stack can be borrowed as we do not use for anything right now.
+            stack.push_back(child);
+            open_element.children_slice.length -= 1;
+            continue;
+        }
+
+        id_map[child.id] = element_list.size();
+        element_list.push_back(child);
+    }
+
+    // Resolve floating element later to ensure non-floating children are contiguous.
+    for (size_t k = 0; k < float_count; k++) {
+        Element& child = stack.back();
+        id_map[child.id] = element_list.size();
+        root_indices.push_back(element_list.size());
+        element_list.push_back(child);
+        stack.pop_back();
     }
 
     // Then put itself to children_stack
     children_stack.push_back(open_element);
-    stack.pop_back();
-
-    // Ensure children are contiguous in memory~
 }
 
 void LayoutContext::fit_height() {
@@ -572,6 +650,41 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
 void LayoutContext::position() {
     // Since draw call is not recursive anymore, this become an explicit step
     // should be simple however.
+
+    // Resolve the root first
+    Element& root_element = element_list[queue.back()];
+    if (root_element.id != 0) {
+        switch (root_element.position.type) {
+        case ElementPosition::ATTACH_PARENT: {
+            Element& parent = element_list[root_element.position.attach.id];
+            root_element.x = parent.x;
+            root_element.y = parent.y;
+
+            // first locate the attach point on parent
+            auto parent_val = static_cast<int>(root_element.position.attach.parent);
+            // modulo yield left/center/right component
+            root_element.x += parent.width / 2 * (parent_val % 3);
+            // division yield top/center/bottom component
+            root_element.y += parent.height / 2 * (int)(parent_val / 3);
+
+            // repeat!
+            auto child_val = static_cast<int>(root_element.position.attach.child);
+            root_element.x -= root_element.width / 2 * (child_val % 3);
+            root_element.y -= root_element.height / 2 * (int)(child_val / 3);
+            break;
+        }
+
+        case ElementPosition::ABSOLUTE: {
+            root_element.x = root_element.position.position.x;
+            root_element.y = root_element.position.position.y;
+            break;
+        }
+
+        default:
+            break;
+        }
+    }    
+    
     for (auto iter = queue.crbegin(); iter != queue.crend(); ++iter) {
         const Element& element = element_list[*iter];
 
@@ -606,7 +719,9 @@ void LayoutContext::position() {
         }
 
         for (size_t k = 0; k < element.children_slice.length; ++k) {
-            Element& child = element_list[element.children_slice.offset + k];
+            Element& child = element_list[
+                element.children_slice.offset + element.children_slice.length - k - 1
+            ];
 
             if (element.direction == LayoutDirection::COLUMN) {
                 child.x = cursor.x;
@@ -628,7 +743,7 @@ void LayoutContext::position() {
 
 void LayoutContext::extend_queue(const ElementSlice& slice) {
     for (size_t count = 0; count < slice.length; ++count) {
-        queue.push_back(slice.offset + count);
+        queue.push_back(slice.offset + slice.length - count - 1);
     }
 }
 
