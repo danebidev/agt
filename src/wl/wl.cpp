@@ -72,6 +72,7 @@ Backend::Backend(utils::EventLoop& el)
     int fd = wl_display_get_fd(wl_display.get());
 
     el.pre_poll.subscribe([&](auto unsub) {
+        wl_display_dispatch_pending(wl_display.get());
         wl_display_flush(wl_display.get());
     });
 

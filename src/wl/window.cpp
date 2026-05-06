@@ -30,7 +30,6 @@ void wl_surface_frame(void* data, wl_callback* cb, uint32_t time) {
         diff = 0;
     window->last_frame_time = time;
     window->frame(diff);
-    wl_surface_commit(window->wl_surface.get());
 }
 
 void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
@@ -55,7 +54,6 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
     }
 
     window->frame(0);
-    wl_surface_commit(window->wl_surface.get());
 }
 
 const struct xdg_surface_listener xdg_surface_list = {

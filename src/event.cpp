@@ -28,7 +28,7 @@ void EventLoop::start() {
         // TRACE_FUNC("event loop");
         pre_poll();
 
-        int n = epoll_wait(epoll_fd, events.data(), events.size(), 50);
+        int n = epoll_wait(epoll_fd, events.data(), events.size(), 1);
         if(n == -1) {
             if(errno == EINTR)
                 continue;
