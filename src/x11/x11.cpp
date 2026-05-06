@@ -1,7 +1,10 @@
+#include <X11/X.h>
+#include <X11/Xlib.h>
 #include <agt/backend/x11.hpp>
 
 #include <X11/Xlib-xcb.h>
 #include <X11/extensions/XKB.h>
+#include <X11/Xutil.h>
 #include <xkbcommon/xkbcommon-x11.h>
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
@@ -115,9 +118,17 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
     state.width = width;
     state.height = height;
 
-    ::Screen* scr = ScreenOfDisplay(dpy, backend.screen());
+    int screen = backend.screen();
+    XVisualInfo vinfo;
+    if(!XMatchVisualInfo(dpy, screen, 32, TrueColor, &vinfo)) {
+        vinfo.visual = DefaultVisual(dpy, screen);
+        vinfo.depth = DefaultDepth(dpy, screen);
+    }
 
     XSetWindowAttributes attrs{};
+    attrs.colormap = XCreateColormap(dpy, RootWindow(dpy, screen), vinfo.visual, AllocNone);
+    attrs.background_pixel = 0;
+    attrs.border_pixel = 0;
     attrs.event_mask = ExposureMask
                      | StructureNotifyMask
                      | KeyPressMask
@@ -128,14 +139,14 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
 
     win = XCreateWindow(
         dpy,
-        RootWindowOfScreen(scr),
+        RootWindow(dpy, screen),
         0, 0,
         width, height,
         0,
-        DefaultDepthOfScreen(scr),
+        vinfo.depth,
         InputOutput,
-        DefaultVisualOfScreen(scr),
-        CWEventMask,
+        vinfo.visual,
+        CWEventMask | CWColormap | CWBackPixel | CWBorderPixel,
         &attrs
     );
 
