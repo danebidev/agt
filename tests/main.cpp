@@ -88,7 +88,7 @@ struct Application {
     }
 };
 
-int main() {
+int main(int argc, char** argv) {
     signal(SIGABRT, s);
     signal(SIGSEGV, s);
     signal(SIGFPE, s);
@@ -96,13 +96,17 @@ int main() {
     dwhbll::console::setWantColors(true);
 
     utils::EventLoop el;
-    x11::Backend backend(el);
+    backend::Backend* backend;
+    if(argc >= 2 && strcmp(argv[1], "--wayland") == 0)
+        backend = new wl::Backend(el);
+    else
+        backend = new x11::Backend(el);
 
-    WindowPtr window = backend.create_window(1080, 720, "foo");
+    WindowPtr window = backend->create_window(1080, 720, "foo");
 
     window->close.subscribe([&](auto unsub) { el.stop(); });
 
-    agt::gl::Renderer gl_renderer(backend, el);
+    agt::gl::Renderer gl_renderer(*backend, el);
     TextRendering text;
 
     Application application;
