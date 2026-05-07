@@ -56,6 +56,7 @@ public:
     ~Keyboard();
 
     void feedKey(uint32_t keycode, bool pressed, Input& input);
+    void updateState(void* xkb_event);
     void setKeymapFromString(const std::string& str);
     void setKeymapFromX11(xcb_connection_t* conn);
 

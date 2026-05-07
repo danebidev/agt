@@ -28,6 +28,7 @@ private:
 
     ::Display *dpy;
     int scr;
+    int xkb_event_base = 0;
 
     ::Atom wm_delete_window = 0;
 

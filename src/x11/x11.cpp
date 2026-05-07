@@ -2,6 +2,7 @@
 #include <X11/Xlib.h>
 #include <agt/backend/x11.hpp>
 
+#include <X11/XKBlib.h>
 #include <X11/Xlib-xcb.h>
 #include <X11/extensions/XKB.h>
 #include <X11/Xutil.h>
@@ -47,6 +48,15 @@ Backend::Backend(utils::EventLoop& el) {
     XSync(dpy, false);
 
     keyboard.setKeymapFromX11(conn);
+
+    int xkb_base_event;
+    int xkb_base_error;
+    if (!XkbQueryExtension(dpy, nullptr, &xkb_base_event, &xkb_base_error, nullptr, nullptr))
+        panic("x11: XKB extension not available");
+
+    XkbSelectEvents(dpy, XkbUseCoreKbd, XkbStateNotifyMask | XkbNewKeyboardNotifyMask | XkbMapNotifyMask,
+                    XkbStateNotifyMask | XkbNewKeyboardNotifyMask | XkbMapNotifyMask);
+    xkb_event_base = xkb_base_event;
 
     int fd = ConnectionNumber(dpy);
     el.pre_poll.subscribe([&](auto unsub) {
@@ -103,6 +113,11 @@ void Backend::drain_events() {
     while (XPending(dpy)) {
         XEvent ev;
         XNextEvent(dpy, &ev);
+
+        if (ev.type == xkb_event_base) {
+            keyboard.updateState(&ev);
+            continue;
+        }
 
         ::Window target = ev.xany.window;
         auto it = windows.find(target);
@@ -164,7 +179,7 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
 input::MouseButton from_x11_button(uint32_t x11_button) {
     if(x11_button == 0)
         trace("x11: received AnyButton?");
-    else if(x11_button - 1 > static_cast<int>(input::MouseButton::SCROLL_RIGHT))
+    else if(x11_button - 1 <= static_cast<int>(input::MouseButton::SCROLL_RIGHT))
         trace("x11: received button press '{}'", x11_button);
     return static_cast<input::MouseButton>(x11_button - 1);
 }

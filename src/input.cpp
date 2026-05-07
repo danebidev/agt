@@ -1,6 +1,7 @@
 #include <agt/input/input.hpp>
 
 #include <X11/Xlib.h>
+#include <X11/XKBlib.h>
 #include <xkbcommon/xkbcommon-x11.h>
 #include <X11/extensions/XKB.h>
 #include <dwhbll/console/debug.hpp>
@@ -94,6 +95,26 @@ void Keyboard::setKeymapFromX11(xcb_connection_t* conn) {
     state = xkb_x11_state_new_from_device(keymap, conn, core_id);
     if (!state)
         panic("xkb: failed to create keymap");
+}
+
+void Keyboard::updateState(void* xkb_event) {
+    if (!state) return;
+
+    XkbAnyEvent* ev = static_cast<XkbAnyEvent*>(xkb_event);
+
+    switch (ev->xkb_type) {
+        case XkbStateNotify: {
+            XkbStateNotifyEvent* sev = reinterpret_cast<XkbStateNotifyEvent*>(xkb_event);
+            xkb_state_update_mask(state, sev->base_mods, sev->latched_mods, sev->locked_mods,
+                                   sev->base_group, sev->latched_group, sev->locked_group);
+            update_modifiers();
+            break;
+        }
+        case XkbNewKeyboardNotify:
+        case XkbMapNotify:
+            // TODO: Update keymap
+            break;
+    }
 }
 
 void Keyboard::update_modifiers() {
