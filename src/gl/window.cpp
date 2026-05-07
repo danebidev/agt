@@ -155,6 +155,30 @@ Window::Window(Renderer& rendering_, backend::Window* window_, ui::UIRoot& ui_ro
         backend_window->frame(0);
     });
 
+    backend_window->input.mouse_down.subscribe([this](input::MouseButton b) {
+        ui_root.on_mouse_down(b);
+    });
+
+    backend_window->input.mouse_up.subscribe([this](input::MouseButton b) {
+        ui_root.on_mouse_up(b);
+    });
+
+    backend_window->input.mouse_move.subscribe([this](input::MouseMotion m) {
+        ui_root.on_mouse_move(m);
+    });
+
+    backend_window->input.key_down.subscribe([this](input::KeyEvent k) {
+        ui_root.on_key_down(k);
+    });
+
+    backend_window->input.key_up.subscribe([this](input::KeyEvent k) {
+        ui_root.on_key_up(k);
+    });
+
+    backend_window->input.text.subscribe([this](const std::string& t) {
+        ui_root.on_text(t);
+    });
+
     // TODO: this is an hack
     if(backend_window->is_ready())
         frame(0);

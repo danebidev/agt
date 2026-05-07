@@ -19,7 +19,13 @@ struct UIRoot {
     Data data;
     draw::DrawCtx draw_ctx;
 
+    KeyCallback global_on_key_down = nullptr;
+    KeyCallback global_on_key_up = nullptr;
+    TextCallback global_on_text = nullptr;
+
     glm::uvec2 last_mouse_pos = {0, 0};
+    Element* pressed_element = nullptr;
+    Element* focused_element = nullptr;
 
     UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, TextRendering& text) :
         generator(generator),
@@ -32,7 +38,14 @@ struct UIRoot {
     void compute_layout();
     draw::DrawCtx& draw();
     void set_size(uint32_t width, uint32_t height);
-    void bind_input(input::Input& input);
+    
+    void on_mouse_down(input::MouseButton b);
+    void on_mouse_up(input::MouseButton b);
+    void on_mouse_move(input::MouseMotion m);
+
+    void on_key_down(input::KeyEvent k);
+    void on_key_up(input::KeyEvent k);
+    void on_text(const std::string& t);
 };
 
 } // namespace agt::ui

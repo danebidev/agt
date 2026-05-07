@@ -1,6 +1,7 @@
 #pragma once
 
 #include "agt/ui/utils.hpp"
+#include <agt/input/input.hpp>
 #include <cstdint>
 #include <glm/ext/vector_float3.hpp>
 #include <variant>
@@ -11,6 +12,11 @@ namespace agt::ui {
 using Color = glm::vec3;
 
 struct Element;
+
+typedef std::function<void(input::MouseButton)> MouseCallback;
+typedef std::function<void(input::MouseMotion)> MouseMotionCallback;
+typedef std::function<void(input::KeyEvent)> KeyCallback;
+typedef std::function<void(const std::string&)> TextCallback;
 
 struct Cursor {
     float x;
@@ -192,6 +198,15 @@ struct ElementConfig {
     Color background = {0, 0, 0};
     ElementData data = {};
     std::vector<ElementConfig> children = {};
+
+    bool grabs_keyboard = false;
+
+    MouseCallback on_mouse_down = nullptr;
+    MouseCallback on_mouse_up = nullptr;
+    MouseMotionCallback on_mouse_move = nullptr;
+    KeyCallback on_key_down = nullptr;
+    KeyCallback on_key_up = nullptr;
+    TextCallback on_text = nullptr;
 };
 
 // Internal element data for layout/draw
@@ -211,6 +226,15 @@ struct Element {
     const Color background;
     ElementData data;
     ElementSlice children_slice;
+
+    bool grabs_keyboard = false;
+
+    MouseCallback on_mouse_down = nullptr;
+    MouseCallback on_mouse_up = nullptr;
+    MouseMotionCallback on_mouse_move = nullptr;
+    KeyCallback on_key_down = nullptr;
+    KeyCallback on_key_up = nullptr;
+    TextCallback on_text = nullptr;
 
     void draw(Data& data) const;
     void set_width(float width);

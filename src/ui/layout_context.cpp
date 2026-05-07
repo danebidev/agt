@@ -120,6 +120,28 @@ void LayoutContext::draw(Data& data) {
     }
 }
 
+Element* LayoutContext::find_element_at(float x, float y) {
+    for (auto iter = root_indices.crbegin(); iter != root_indices.crend(); ++iter) {
+        size_t start_idx = queue.size();
+        queue.push_back(*iter);
+        size_t qidx = start_idx;
+        while (qidx < queue.size()) {
+            extend_queue(element_list[queue[qidx++]].children_slice);
+        }
+
+        for (size_t i = queue.size(); i > start_idx; --i) {
+            Element& element = element_list[queue[i - 1]];
+            if (x >= element.x && x <= element.x + element.width &&
+                y >= element.y && y <= element.y + element.height) {
+                queue.clear();
+                return &element;
+            }
+        }
+        queue.clear();
+    }
+    return nullptr;
+}
+
 void LayoutContext::add_element(const ElementConfig config) {
     open_element(config);
     for (const auto& children : config.children) { add_element(children); }
@@ -148,7 +170,14 @@ void LayoutContext::open_element(const ElementConfig config) {
         .data = config.data,
         .children_slice = {
             .length = config.children.size()
-        }
+        },
+        .grabs_keyboard = config.grabs_keyboard,
+        .on_mouse_down = config.on_mouse_down,
+        .on_mouse_up = config.on_mouse_up,
+        .on_mouse_move = config.on_mouse_move,
+        .on_key_down = config.on_key_down,
+        .on_key_up = config.on_key_up,
+        .on_text = config.on_text
     };
 
     if (element.position.type == ElementPosition::ATTACH_PARENT) {

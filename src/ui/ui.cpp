@@ -30,26 +30,76 @@ void UIRoot::set_size(uint32_t width, uint32_t height) {
     draw_ctx.update_size({width, height});
 }
 
-void UIRoot::bind_input(input::Input& input) {
-    input.mouse_down.subscribe([this](input::MouseButton b) {
-        // if (auto found = node.find_node_at(last_mouse_pos, data)) {
-        //     if (found->on_mouse_down(b, data)) {
-        //         pressed_node = found;
-        //     }
-        // }
-    });
+void UIRoot::on_mouse_down(input::MouseButton b) {
+    if (auto found = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y)) {
+        focused_element = found;
+        if (found->on_mouse_down) {
+            found->on_mouse_down(b);
+            pressed_element = found;
+        }
+    } else {
+        focused_element = nullptr;
+    }
+}
 
-    input.mouse_up.subscribe([this](input::MouseButton b) {
-        // if (pressed_node) {
-        //     pressed_node->on_mouse_up(b, data);
-        //     pressed_node = nullptr;
-        // }
-    });
+void UIRoot::on_mouse_up(input::MouseButton b) {
+    if (pressed_element) {
+        if (pressed_element->on_mouse_up) {
+            pressed_element->on_mouse_up(b);
+        }
+        pressed_element = nullptr;
+    }
+}
 
-    input.mouse_move.subscribe([this](input::MouseMotion m) {
-        // last_mouse_pos = m.pos;
-        // node.on_mouse_move(last_mouse_pos, data);
-    });
+void UIRoot::on_mouse_move(input::MouseMotion m) {
+    last_mouse_pos = m.pos;
+    if (auto found = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y)) {
+        if (found->on_mouse_move) {
+            found->on_mouse_move(m);
+        }
+    }
+}
+
+void UIRoot::on_key_down(input::KeyEvent k) {
+    bool exclusive = false;
+    if (focused_element) {
+        if (focused_element->on_key_down) {
+            focused_element->on_key_down(k);
+        }
+        exclusive = focused_element->grabs_keyboard;
+    }
+
+    if (!exclusive && global_on_key_down) {
+        global_on_key_down(k);
+    }
+}
+
+void UIRoot::on_key_up(input::KeyEvent k) {
+    bool exclusive = false;
+    if (focused_element) {
+        if (focused_element->on_key_up) {
+            focused_element->on_key_up(k);
+        }
+        exclusive = focused_element->grabs_keyboard;
+    }
+
+    if (!exclusive && global_on_key_up) {
+        global_on_key_up(k);
+    }
+}
+
+void UIRoot::on_text(const std::string& t) {
+    bool exclusive = false;
+    if (focused_element) {
+        if (focused_element->on_text) {
+            focused_element->on_text(t);
+        }
+        exclusive = focused_element->grabs_keyboard;
+    }
+
+    if (!exclusive && global_on_text) {
+        global_on_text(t);
+    }
 }
 
 } // namespace agt::ui

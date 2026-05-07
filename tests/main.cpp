@@ -70,7 +70,10 @@ struct Application {
                         ),
                         .width = ElementSize::fixed(100),
                         .height = ElementSize::fixed(100),
-                        .background = {255, 0, 0}
+                        .background = {255, 0, 0},
+                        .on_mouse_down = [](input::MouseButton b) {
+                            dwhbll::console::info("enjoy main");
+                        }
                     }
                 },
                 },
