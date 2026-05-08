@@ -1,19 +1,21 @@
-#include "agt/ui/element.hpp"
-#include "agt/ui/layout_context.hpp"
+#include <agt/ui/element.hpp>
+#include <agt/ui/layout_context.hpp>
 #include <agt/backend/wl.hpp>
-// #include <agt/backend/wl-input.hpp>
 #include <agt/backend/x11.hpp>
 #include <agt/gl/gl.hpp>
 #include <agt/gl/shaders.hpp>
 #include <agt/ui/text.hpp>
 #include <agt/ui/ui.hpp>
 
+#include <agt/widgets/widgets.hpp>
+#include <agt/widgets/label.hpp>
+#include <agt/widgets/box.hpp>
+
 #include <csignal>
 #include <dwhbll/console/Logging.h>
 #include <dwhbll/console/debug.hpp>
 
 using namespace agt;
-using namespace agt::wl;
 using namespace agt::ui;
 using namespace agt::draw;
 using namespace agt::backend;
@@ -21,13 +23,53 @@ using namespace agt::backend;
 void s(int sig) { dwhbll::debug::panic("Signal received: {}", sig); }
 
 struct Application {
-    uint32_t frame_time;
     float width = 200;
     int direction = 1;
     AttachPoint attach_point = AttachPoint::TOP_LEFT;
 
+    Label frametime_label;
+    Label moving_label;
+    HBox moving_box;
+    Root root;
+
+    Application() {
+        frametime_label = Label("Frametime: 0ms")
+            .position(ElementPosition::absolute(1, {0, 0}))
+            .width(500);
+
+        moving_label = Label("enjoy main")
+            .width(100).height(100)
+            .background(1, 0, 0)
+            .on_mouse_down([](input::MouseButton b) {
+                dwhbll::console::info("enjoy main");
+            });
+
+        moving_box = HBox {
+            moving_label
+        }
+        .width(width).height(200)
+        .background(0, 1, 0)
+        .align_x(Alignment::CENTER)
+        .align_y(Alignment::CENTER);
+
+        root = Root {
+            frametime_label,
+            VBox {
+                moving_box,
+                Label("Status Bar")
+                    .width(300).height(50)
+                    .background(0, 0, 1)
+                    .padding(10)
+            }
+            .grow_x().grow_y()
+            .align_x(Alignment::CENTER)
+            .align_y(Alignment::CENTER)
+            .padding(200)
+        };
+    }
+
     void update(uint32_t dt) {
-        frame_time = dt;
+        frametime_label.text(std::format("Frametime: {}ms", dt));
 
         width += dt / 1000. * 150. * direction;
         if (width > 300) {
@@ -38,53 +80,16 @@ struct Application {
             direction = 1;
             attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
         }
+
+        moving_label.position(ElementPosition::attach_parent(
+            1, static_cast<AttachPoint>((static_cast<int>(attach_point) * (direction + 3)) % 9), attach_point
+        ));
+
+        moving_box.width(width);
     }
 
-    void get_element_tree(LayoutContext& layout_ctx) {
-        layout_ctx.add_element(
-            ElementConfig {
-                .position = ElementPosition::absolute(1, {0, 0}),
-                .width = ElementSize::fixed(500),
-                .height = ElementSize::fit(),
-                .data = TextData(std::format("Frametime: {}ms", frame_time)),
-            }
-        );
-
-        layout_ctx.add_element(
-            ElementConfig {
-            .width = ElementSize::grow(),
-            .height = ElementSize::grow(),
-            .direction = LayoutDirection::COLUMN, 
-            .align_x = Alignment::CENTER,
-            .align_y = Alignment::CENTER,
-            .padding = Padding {200, 200, 200, 200},
-            .children = {
-                ElementConfig {
-                .width = ElementSize::fixed(width),
-                .height = ElementSize::fixed(200),
-                .background = {0, 255, 0},
-                .children = {
-                    ElementConfig {
-                        .position = ElementPosition::attach_parent(
-                            1, static_cast<AttachPoint>((static_cast<int>(attach_point) * (direction + 3)) % 9), attach_point
-                        ),
-                        .width = ElementSize::fixed(100),
-                        .height = ElementSize::fixed(100),
-                        .background = {255, 0, 0},
-                        .on_mouse_down = [](input::MouseButton b) {
-                            dwhbll::console::info("enjoy main");
-                        }
-                    }
-                },
-                },
-                ElementConfig {
-                    .width = ElementSize::fixed(300),
-                    .height = ElementSize::fixed(200),
-                    .background = {0, 0, 255}
-                }
-            },
-            }
-	      );
+    void generate_ui(LayoutContext& ctx) {
+        root.generate(ctx);
     }
 };
 
@@ -111,8 +116,8 @@ int main(int argc, char** argv) {
 
     Application application;
 
-    UIRoot ui_root([&application](LayoutContext& ctx) { application.get_element_tree(ctx); },
-                   [&application](uint32_t dt) {application.update(dt); },
+    UIRoot ui_root([&application](LayoutContext& ctx) { application.generate_ui(ctx); },
+                   [&application](uint32_t dt) { application.update(dt); },
                    {0.1, 0.4, 0.9},
                    {window->state.width, window->state.height},
                    text);

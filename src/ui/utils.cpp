@@ -23,15 +23,15 @@ uint32_t get_codepoint(const std::string& data, size_t& idx) {
         codepoint = temp;
     }
     else if ((temp & TWO_BYTE_MASK) == TWO_BYTE_RES) {
-        codepoint = temp & !TWO_BYTE_MASK;
+        codepoint = temp & ~TWO_BYTE_MASK;
         byte_count = 1;
     }
     else if ((temp & THREE_BYTE_MASK) == THREE_BYTE_RES) {
-        codepoint = temp & !THREE_BYTE_MASK;
+        codepoint = temp & ~THREE_BYTE_MASK;
         byte_count = 2;
     }
     else if ((temp & FOUR_BYTE_MASK) == FOUR_BYTE_RES) {
-        codepoint = temp & !FOUR_BYTE_MASK;
+        codepoint = temp & ~FOUR_BYTE_MASK;
         byte_count = 3;
     }
 

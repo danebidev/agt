@@ -31,7 +31,7 @@ struct Padding {
 };
 
 struct Clamp {
-    const float min = 0, max = 0;
+    float min = 0, max = 0;
 
     constexpr float clamp(float value) const {
         // std::clamp UB if max <= min
@@ -45,8 +45,8 @@ struct Clamp {
 };
 
 struct ClampPercent {
-    const float min =  0, max = 0;
-    const float percent;
+    float min =  0, max = 0;
+    float percent;
 
     constexpr float apply(float value) const {       
         if (max <= min) {
@@ -104,8 +104,7 @@ struct AttachConfig {
     size_t id;
     // attach the child point to the parent point
     // default to bottom right/top left pair
-    AttachPoint parent = AttachPoint::BOTTOM_RIGHT,
-                child = AttachPoint::TOP_LEFT;
+    AttachPoint parent, child;
 };
 
 struct ElementPosition {
@@ -118,7 +117,7 @@ struct ElementPosition {
     };
 
     static constexpr ElementPosition flow() {
-        return {.type = ElementPosition::FLOW};
+        return {.type = ElementPosition::FLOW, .z_index = 0, .position = {0, 0}};
     }
 
     static constexpr ElementPosition attach_parent(
@@ -128,6 +127,7 @@ struct ElementPosition {
             .type = ElementPosition::ATTACH_PARENT,
             .z_index = z_index,
             .attach = {
+                .id = 0,
                 .parent = parent,
                 .child = child,
             }
@@ -174,13 +174,14 @@ struct TextConfig {
 };
 
 struct TextData {
-    const std::string content;
-    const TextConfig config;
+    std::string content;
+    TextConfig config;
 
     TextData(std::string content, TextConfig config = {.alignment = TextAlign::LEFT}) : content(content), config(config) {}
 
   private:
-    friend class LayoutContext, class Element;
+    friend class LayoutContext;
+    friend class Element;
     std::vector<LineInfo> line_info = {};
 };
 
