@@ -8,13 +8,13 @@
 namespace agt::ui {
 
 void LayoutContext::begin_layout() {
-    stack.clear();
+    stack = std::stack<Element>();
     children_stack.clear();
     id_map.clear();
     element_list.clear();
     root_indices.clear();
 
-    stack.push_back(Element{
+    stack.push(Element {
         .id = 0,
         .position = {
             .z_index = 0,
@@ -33,7 +33,7 @@ void LayoutContext::begin_layout() {
 void LayoutContext::end_layout(TextRendering& ctx) {
     // Close the main root element.
     // All remaining childs on children_stack must be root's.
-    Element& root = stack.back();
+    Element& root = stack.top();
     root.children_slice.offset = element_list.size();
 
     size_t float_count = 0;
@@ -43,7 +43,7 @@ void LayoutContext::end_layout(TextRendering& ctx) {
 
         if (child.position.type != ElementPosition::FLOW) {
             ++float_count;
-            stack.push_back(child);
+            stack.push(child);
             continue;
         }
 
@@ -53,8 +53,8 @@ void LayoutContext::end_layout(TextRendering& ctx) {
     }
 
     for (size_t k = 0; k < float_count; k++) {
-        Element child = stack.back();
-        stack.pop_back();
+        Element child = stack.top();
+        stack.pop();
 
         id_map[child.id] = element_list.size();
         root_indices.push_back(element_list.size());
@@ -181,7 +181,7 @@ void LayoutContext::open_element(const ElementConfig config) {
     };
 
     if (element.position.type == ElementPosition::ATTACH_PARENT) {
-        element.position.attach.id = stack.back().id;
+        element.position.attach.id = stack.top().id;
     }
     
     max_id++;
@@ -227,12 +227,12 @@ void LayoutContext::open_element(const ElementConfig config) {
             break;
     }
 
-    stack.push_back(element);
+    stack.push(element);
 }
 
 void LayoutContext::close_element() {
-    Element open_element = stack.back();
-    stack.pop_back();
+    Element open_element = stack.top();
+    stack.pop();
 
     size_t float_count = 0;
     open_element.children_slice.offset = element_list.size();
@@ -250,7 +250,7 @@ void LayoutContext::close_element() {
         if (child.position.type != ElementPosition::FLOW) {
             ++float_count;
             // stack can be borrowed as we do not use for anything right now.
-            stack.push_back(child);
+            stack.push(child);
             open_element.children_slice.length -= 1;
             continue;
         }
@@ -267,11 +267,11 @@ void LayoutContext::close_element() {
     // Why not reverse the order for this? They undergo z-sorting; std::sort is
     // not stable. Recommend setting proper z level or avoid overlap.
     for (size_t k = 0; k < float_count; k++) {
-        Element& child = stack.back();
+        Element& child = stack.top();
         id_map[child.id] = element_list.size();
         root_indices.push_back(element_list.size());
         element_list.push_back(child);
-        stack.pop_back();
+        stack.pop();
     }
 
     // Then put itself to children_stack

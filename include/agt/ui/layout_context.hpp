@@ -2,12 +2,14 @@
 #include "agt/ui/element.hpp"
 #include "agt/ui/utils.hpp"
 
+#include <stack>
+
 namespace agt::ui {
 
 class LayoutContext {
     // Temporary stack tracking elements
     // The element that is behind the top-most element is the parent
-    std::vector<Element> stack;
+    std::stack<Element> stack;
     // Temporary stack tracking childrens
     std::vector<Element> children_stack;
     // Final backing storage for all elements
