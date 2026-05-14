@@ -39,10 +39,7 @@ struct Application {
 
         moving_label = Label("enjoy main")
             .width(100).height(100)
-            .background(1, 0, 0)
-            .on_mouse_down([](input::MouseButton b) {
-                dwhbll::console::info("enjoy main");
-            });
+            .background(1, 0, 0);
 
         moving_box = HBox {
             moving_label
@@ -50,7 +47,10 @@ struct Application {
         .width(width).height(200)
         .background(0, 1, 0)
         .align_x(Alignment::CENTER)
-        .align_y(Alignment::CENTER);
+        .align_y(Alignment::CENTER)
+        .on_mouse_down([](input::MouseButton b) {
+            dwhbll::console::info("hbox");
+        });
 
         root = Root {
             frametime_label,
@@ -60,11 +60,18 @@ struct Application {
                     .width(300).height(50)
                     .background(0, 0, 1)
                     .padding(10)
+                    .on_mouse_down([](input::MouseButton b) {
+                        dwhbll::console::info("status bar");
+                    })
             }
             .grow_x().grow_y()
             .align_x(Alignment::CENTER)
             .align_y(Alignment::CENTER)
             .padding(200)
+            .on_mouse_down([](input::MouseButton b) {
+                dwhbll::console::info("vbox");
+            })
+            .background(0.5, .5, .5)
         };
     }
 

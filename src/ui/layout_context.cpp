@@ -146,6 +146,13 @@ Element* LayoutContext::find_element_at(float x, float y) {
     return nullptr;
 }
 
+Element* LayoutContext::get_element(size_t index) {
+    if (index >= element_list.size()) {
+        return nullptr;
+    }
+    return &element_list[index];
+}
+
 void LayoutContext::add_element(const ElementConfig config) {
     open_element(config);
     for (const auto& children : config.children) { add_element(children); }

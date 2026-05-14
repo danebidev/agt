@@ -44,6 +44,7 @@ class LayoutContext {
     void draw(Data& data);
 
     Element* find_element_at(float x, float y);
+    Element* get_element(size_t index);
 
   private:
     void open_element(const ElementConfig config);
