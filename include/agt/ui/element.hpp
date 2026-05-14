@@ -216,6 +216,7 @@ struct ElementConfig {
 struct Element {
     // FIXME since minval is not used during layout/draw can it be shaved off the struct?
     size_t id;
+    size_t parent_id;
     ElementPosition position;
     const ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 

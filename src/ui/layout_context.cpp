@@ -16,6 +16,7 @@ void LayoutContext::begin_layout() {
 
     stack.push(Element {
         .id = 0,
+        .parent_id = 0,
         .position = {
             .z_index = 0,
         },
@@ -61,11 +62,14 @@ void LayoutContext::end_layout(TextRendering& ctx) {
         element_list.push_back(child);
     }
 
+    id_map[root.id] = element_list.size();
     element_list.push_back(root);
     root_indices.push_back(element_list.size() - 1);
 
     // resolve parent id for attach element
     for (auto& element : element_list) {
+        element.parent_id = id_map[element.parent_id];
+
         if (element.position.type != ElementPosition::ATTACH_PARENT) {
             continue;
         }
@@ -158,6 +162,7 @@ void LayoutContext::open_element(const ElementConfig config) {
 
     Element element = Element {
         .id = max_id,
+        .parent_id = stack.top().id,
         .position = config.position,
         .width_config = config.width,
         .height_config = config.height,
