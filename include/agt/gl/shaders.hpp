@@ -39,19 +39,4 @@ public:
     // TODO: other types
 };
 
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wc23-extensions"
-
-inline const ::gl::GLchar shapesVertSource[] = {
-    #embed "shaders/vert.glsl"
-    , '\0'
-};
-
-inline const ::gl::GLchar shapesFragSource[] = {
-    #embed "shaders/frag.glsl"
-    , '\0'
-};
-
-#pragma clang diagnostic pop
-
 }

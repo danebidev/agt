@@ -8,13 +8,27 @@
 
 #include <EGL/eglext.h>
 
-#include <utility>
-
 using namespace ::gl;
 using namespace dwhbll::console;
 using namespace dwhbll::debug;
 
 namespace agt::gl {
+
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wc23-extensions"
+
+inline const ::gl::GLchar shapesVertSource[] = {
+    #embed "shaders/vert.glsl"
+    , '\0'
+};
+
+inline const ::gl::GLchar shapesFragSource[] = {
+    #embed "shaders/frag.glsl"
+    , '\0'
+};
+
+#pragma clang diagnostic pop
+
 
 #ifndef NDEBUG
 std::string source_to_str(GLenum source) {
