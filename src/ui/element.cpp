@@ -8,7 +8,7 @@ struct overloads : Ts... { using Ts::operator()...; };
 namespace agt::ui {
 
 void Element::draw(Data& data) const {   
-    data.draw_ctx.add_rect_fill({x, y, 0}, {width, height}, background);
+    data.draw_ctx.add_rect_fill({x, y, 0.0f}, {width, height}, background);
 
     std::visit(overloads {
         [&, this] (std::monostate){ }, // do nothing
@@ -52,18 +52,28 @@ void Element::set_height(const float value) {
 void Element::draw_text(Data& data, const TextData payload) const {
     size_t idx = 0;
 
+    const float line_width = width - padding.left - padding.right;
+    const float content_height = height - padding.top - padding.bottom;
+
+    const float visual_text_height = data.text_render.line_height * (payload.line_info.size() - 1) 
+                                     + (data.text_render.ascent - data.text_render.descent);
+
+    // vertically center the block of text
+    float vertical_offset = (content_height - visual_text_height) / 2.0f;
+    if (vertical_offset < 0) vertical_offset = 0;
+
     Cursor cursor = {
         .x = x + padding.left,
-        .y = y + padding.top,
+        .y = y + padding.top + vertical_offset,
     };
 
-    // it is guaranteed that text element does not have siblings.
-    const float line_width = width - padding.left - padding.right;
+    // positive is towards the camera, so this puts the text slightly in front
+    const float text_z = static_cast<float>(position.z_index) + 0.1f;
 
     for (const auto& line : payload.line_info) {
         Cursor line_cursor = cursor;
 
-        line_cursor.x += (line_width - line.width) / 2. * static_cast<uint32_t>(payload.config.alignment);
+        line_cursor.x += (line_width - line.width) / 2.0f * static_cast<uint32_t>(payload.config.alignment);
         line_cursor.y += data.text_render.ascent;
 
         while (idx <= line.limit) {
@@ -72,7 +82,7 @@ void Element::draw_text(Data& data, const TextData payload) const {
             const int32_t index = data.text_render.get_glyph_texture(data.draw_ctx, codepoint);
 
             data.draw_ctx.add_rect_fill(
-                {line_cursor.x + character.bearing.x, line_cursor.y - character.bearing.y, 1},
+                {line_cursor.x + character.bearing.x, line_cursor.y - character.bearing.y, text_z},
                 character.sz,
                 {0, 0, 0},
                 index

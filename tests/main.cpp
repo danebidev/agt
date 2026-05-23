@@ -34,62 +34,77 @@ struct Application {
 
     Application() {
         frametime_label = Label("Frametime: 0ms")
-            .position(ElementPosition::absolute(1, {0, 0}))
-            .width(500);
+            .position(ElementPosition::absolute(1, {10, 10}))
+            .width(200).height(ElementSize::fit())
+            .background(0.2, 0.2, 0.2)
+            .padding(5);
 
-        moving_label = Label("enjoy main")
-            .width(100).height(100)
-            .background(1, 0, 0);
+        moving_label = Label("floating")
+            .fit_x().fit_y()
+            .background(1, 0.5, 0)
+            .padding(5);
 
         moving_box = HBox {
-            moving_label
+            Label("L").background(0.8, 0.2, 0.2).padding(10),
+            VBox {
+                Label("Top").background(0.2, 0.8, 0.2).padding(5).grow_x(),
+                Label("Bottom").background(0.2, 0.2, 0.8).padding(5).grow_x(),
+            }.grow_x().gap(5),
+            Label("R").background(0.8, 0.2, 0.8).padding(10),
         }
-        .width(width).height(200)
-        .background(0, 1, 0)
+        .width(width).height(150)
+        .background(0.1, 0.1, 0.1)
+        .gap(10)
+        .padding(10)
         .align_x(Alignment::CENTER)
-        .align_y(Alignment::CENTER)
-        .on_mouse_down([](input::MouseButton b) {
-            dwhbll::console::info("hbox");
-        });
+        .align_y(Alignment::CENTER);
 
         root = Root {
             frametime_label,
             VBox {
+                Label("agt test")
+                    .width(ElementSize::fit())
+                    .height(40)
+                    .background(0.3, 0.3, 0.3)
+                    .padding(10, 5)
+                    .align_x(Alignment::CENTER),
+
                 moving_box,
-                Label("Status Bar")
-                    .width(300).height(50)
-                    .background(0, 0, 1)
-                    .padding(10)
-                    .on_mouse_down([](input::MouseButton b) {
-                        dwhbll::console::info("status bar");
-                    })
+
+                HBox {
+                    Label("Left").background(0.4, 0.2, 0.2).padding(10).grow_x(),
+                    Label("Right").background(0.2, 0.4, 0.2).padding(10).grow_x(),
+                }.grow_x().gap(20),
+
+                Label("footer")
+                    .grow_x().height(ElementSize::fit())
+                    .background(0, 0, 0)
+                    .padding(5)
             }
             .grow_x().grow_y()
             .align_x(Alignment::CENTER)
             .align_y(Alignment::CENTER)
-            .padding(200)
-            .on_mouse_down([](input::MouseButton b) {
-                dwhbll::console::info("vbox");
-            })
-            .background(0.5, .5, .5)
+            .padding(50)
+            .background(0.15, 0.15, 0.15)
+            .gap(20)
         };
     }
 
     void update(uint32_t dt) {
         frametime_label.text(std::format("Frametime: {}ms", dt));
 
-        width += dt / 1000. * 150. * direction;
-        if (width > 300) {
+        width += dt / 1000. * 100. * direction;
+        if (width > 500) {
             direction = -1;
             attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
         }
-        else if (width < 100) {
+        else if (width < 200) {
             direction = 1;
             attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
         }
 
         moving_label.position(ElementPosition::attach_parent(
-            1, static_cast<AttachPoint>((static_cast<int>(attach_point) * (direction + 3)) % 9), attach_point
+            2, AttachPoint::CENTER, attach_point
         ));
 
         moving_box.width(width);
@@ -97,6 +112,7 @@ struct Application {
 
     void generate_ui(LayoutContext& ctx) {
         root.generate(ctx);
+        ctx.add_element(moving_label.generate_config());
     }
 };
 

@@ -37,6 +37,8 @@ class LayoutContext {
     LayoutContext(const Color background, const Size size) :
         background(background), width(size.width), height(size.height) {}
 
+    enum class Axis { HORIZONTAL, VERTICAL };
+
     void begin_layout();
     void add_element(const ElementConfig config);
     void end_layout(TextRendering& ctx);
@@ -50,11 +52,16 @@ class LayoutContext {
     void open_element(const ElementConfig config);
     void close_element();
 
-    // Each layout operation need to happen on each root;
-    void fit_height();
-    void fit_width();
-    void grow_height();
-    void grow_width();
+    void measure_text(TextRendering& ctx);
+    void fit_axis(Axis axis);
+    void grow_axis(Axis axis);
+
+    void fit_height() { fit_axis(Axis::VERTICAL); }
+    void fit_width() { fit_axis(Axis::HORIZONTAL); }
+    void grow_height() { grow_axis(Axis::VERTICAL); }
+    void grow_width() { grow_axis(Axis::HORIZONTAL); }
+
+
     void wrap_text(TextRendering& ctx);
     void position();
 

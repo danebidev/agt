@@ -21,6 +21,11 @@ struct WidgetState {
 
     MouseCallback on_mouse_down = nullptr;
     MouseCallback on_mouse_up = nullptr;
+    MouseMotionCallback on_mouse_move = nullptr;
+    KeyCallback on_key_down = nullptr;
+    KeyCallback on_key_up = nullptr;
+    TextCallback on_text = nullptr;
+    bool grabs_keyboard = false;
 
     virtual ElementConfig generate_config() const = 0;
 
@@ -36,6 +41,11 @@ protected:
         cfg.align_y = align_y;
         cfg.on_mouse_down = on_mouse_down;
         cfg.on_mouse_up = on_mouse_up;
+        cfg.on_mouse_move = on_mouse_move;
+        cfg.on_key_down = on_key_down;
+        cfg.on_key_up = on_key_up;
+        cfg.on_text = on_text;
+        cfg.grabs_keyboard = grabs_keyboard;
     }
 };
 
@@ -77,6 +87,13 @@ public:
 
     Derived& on_mouse_down(MouseCallback cb) { state->on_mouse_down = std::move(cb); return static_cast<Derived&>(*this); }
     Derived& on_mouse_up(MouseCallback cb) { state->on_mouse_up = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_mouse_move(MouseMotionCallback cb) { state->on_mouse_move = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_key_down(KeyCallback cb) { state->on_key_down = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_key_up(KeyCallback cb) { state->on_key_up = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_text(TextCallback cb) { state->on_text = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& grabs_keyboard(bool g = true) { state->grabs_keyboard = g; return static_cast<Derived&>(*this); }
+
+    ElementConfig generate_config() const { return state->generate_config(); }
 
     operator WidgetPtr() const { return state; }
     std::shared_ptr<State> get_state() const { return state; }

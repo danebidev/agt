@@ -95,6 +95,7 @@ void LayoutContext::end_layout(TextRendering& ctx) {
             extend_queue(element.children_slice);
         }
        
+        measure_text(ctx);
         fit_width();
         grow_width();
         wrap_text(ctx);
@@ -290,99 +291,114 @@ void LayoutContext::close_element() {
     children_stack.push_back(open_element);
 }
 
-void LayoutContext::fit_height() {
+void LayoutContext::measure_text(TextRendering& ctx) {
+    for (size_t qidx : queue) {
+        auto& element = element_list[qidx];
+        
+        if (element.width_config.type == ElementSize::FIT) {
+            element.width = element.padding.left + element.padding.right;
+        }
+        if (element.height_config.type == ElementSize::FIT) {
+            element.height = element.padding.top + element.padding.bottom;
+        }
+
+        TextData* data = std::get_if<TextData>(&element.data);
+        if (data == nullptr) {
+            continue;
+        }
+
+        // Width of the text if it was on one line.
+        float full_width = 0;
+        size_t idx = 0;
+        const size_t length = data->content.size();
+        while (idx < length) {
+            const uint32_t codepoint = get_codepoint(data->content, idx);
+            const auto& ch = ctx.get_char(codepoint);
+            idx++;
+
+            if (idx == length) {
+                // last char, so we considre its full width
+                full_width += std::max(static_cast<float>(ch.advance >> 6),
+                                            static_cast<float>(ch.bearing.x + ch.sz.width));
+            } else {
+                full_width += ch.advance >> 6;
+            }
+        }
+
+        if (element.width_config.type == ElementSize::FIT) {
+            element.width = full_width + element.padding.left + element.padding.right;
+        }
+    }
+}
+
+void LayoutContext::fit_axis(Axis axis) {
+    const bool is_horizontal = axis == Axis::HORIZONTAL;
+
     for (auto iter = queue.crbegin(); iter != queue.crend(); ++iter) {
         Element& element = element_list[*iter];
-        
-        if (element.height_config.type != ElementSize::FIT) { continue; }
 
-        if (element.direction == LayoutDirection::COLUMN) {
-            float height = element.padding.top + element.padding.bottom;
+        const auto& config = is_horizontal ? element.width_config : element.height_config;
+        if (config.type != ElementSize::FIT)
+            continue;
+
+        const LayoutDirection axis_dir = is_horizontal ? LayoutDirection::ROW : LayoutDirection::COLUMN;
+        const float padding_before = is_horizontal ? element.padding.left : element.padding.top;
+        const float padding_after = is_horizontal ? element.padding.right : element.padding.bottom;
+
+        if (element.direction == axis_dir) {
             if (element.children_slice.length > 0) {
-                height -= element.gap;
-
+                float size = padding_before + padding_after - element.gap;
                 float total_percent = 0;
                 float child_size = 0;
 
                 for (size_t k = 0; k < element.children_slice.length; k++) {
                     const Element& child = element_list[element.children_slice.offset + k];
+                    const float c_size = is_horizontal ? child.width : child.height;
+                    const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-                    if (child.height_config.type == ElementSize::PERCENT) {
-                        total_percent += child.height_config.percent_val.percent;
+                    if (c_config.type == ElementSize::PERCENT) {
+                        total_percent += c_config.percent_val.percent;
                     }
                     else {
-                        child_size += child.height;
+                        child_size += c_size;
                     }
 
-                    height += element.gap;
+                    size += element.gap;
                 }
 
                 assert(total_percent < 1);
-                height += child_size / ( 1-total_percent );
+                size += child_size / ( 1-total_percent );
+                if (is_horizontal)
+                    element.set_width(size);
+                else
+                    element.set_height(size);
             }
-            element.set_height(height);
+            // if no children, we keep the size (that might have been set by measure_text)
+            // or it's just padding if nothing else set it.
             continue;
         }
         
-        float max_height = 0;
+        if (element.children_slice.length > 0) {
+            float max_child_size = 0;
 
-        for (size_t k = 0; k < element.children_slice.length; k++) {
-            const Element& child = element_list[element.children_slice.offset + k];
-            max_height = std::max(max_height, child.height);
-        }
-
-        max_height += element.padding.top + element.padding.bottom;
-        element.set_height(max_height);
-    }
-}
-
-void LayoutContext::fit_width() {
-    for (auto iter = queue.crbegin(); iter != queue.crend(); ++iter) {
-        Element& element = element_list[*iter];
-
-        if (element.width_config.type != ElementSize::FIT) { continue; }
-
-        if (element.direction == LayoutDirection::ROW) {
-            float width = element.padding.left + element.padding.right;
-            if (element.children_slice.length > 0) {
-                width -= element.gap;
-
-                float total_percent = 0;
-                float child_size = 0;
-
-                for (size_t k = 0; k < element.children_slice.length; k++) {
-                    const Element& child = element_list[element.children_slice.offset + k];
-
-                    if (child.width_config.type == ElementSize::PERCENT) {
-                        total_percent += child.width_config.percent_val.percent;
-                    }
-                    else {
-                        child_size += child.width;
-                    }
-
-                    width += element.gap;
-                }
-
-                assert(total_percent < 1);
-                width += child_size / ( 1-total_percent );
+            for (size_t k = 0; k < element.children_slice.length; k++) {
+                const Element& child = element_list[element.children_slice.offset + k];
+                const float c_size = is_horizontal ? child.width : child.height;
+                max_child_size = std::max(max_child_size, c_size);
             }
-            element.set_width(width);
-            continue;
-        }
-        
-        float max_width = 0;
 
-        for (size_t k = 0; k < element.children_slice.length; k++) {
-            const Element& child = element_list[element.children_slice.offset + k];
-            max_width = std::max(max_width, child.width);
+            max_child_size += padding_before + padding_after;
+            if (is_horizontal)
+                element.set_width(max_child_size);
+            else
+                element.set_height(max_child_size);
         }
-
-        max_width += element.padding.left + element.padding.right;
-        element.set_width(max_width);
     }
 }
 
-void LayoutContext::grow_height() {
+void LayoutContext::grow_axis(Axis axis) {
+    const bool is_horizontal = axis == Axis::HORIZONTAL;
+
     // Size the children from their parent
     for (auto iter = queue.cbegin(); iter != queue.cend(); ++iter) {
         Element& element = element_list[*iter];
@@ -391,63 +407,74 @@ void LayoutContext::grow_height() {
             continue;
         }
 
-        float content_height = element.height - element.padding.top - element.padding.bottom;
-        const float child_height = content_height
+        const float padding_before = is_horizontal ? element.padding.left : element.padding.top;
+        const float padding_after = is_horizontal ? element.padding.right : element.padding.bottom;
+        const float e_size = is_horizontal ? element.width : element.height;
+
+        float content_size = e_size - padding_before - padding_after;
+        const float child_total_available = content_size
                                    - (element.children_slice.length - 1) * element.gap;
 
-        // Percent sizing go here, as if the parent is grow, it must have been grown
-        // by their grandparent.
+        // Percent sizing
         for (size_t k = 0; k < element.children_slice.length; ++k) {
             Element& child = element_list[element.children_slice.offset + k];
+            const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-            if (child.height_config.type != ElementSize::PERCENT) {
+            if (c_config.type != ElementSize::PERCENT) {
                 continue;
             }
 
-            child.set_height(child_height);
+            if (is_horizontal) child.set_width(child_total_available); else child.set_height(child_total_available);
         }
 
-        if (element.direction == LayoutDirection::ROW) {
-            // Row layout so just make grow span the element
+        const LayoutDirection axis_dir = is_horizontal ? LayoutDirection::ROW : LayoutDirection::COLUMN;
+
+        if (element.direction != axis_dir) {
+            // opposite layout
             for (size_t k = 0; k < element.children_slice.length; ++k) {
                 Element& child = element_list[element.children_slice.offset + k];
+                const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-                if (child.height_config.type != ElementSize::GROW) {
+                if (c_config.type != ElementSize::GROW)
                     continue;
-                }
 
-                child.set_height(content_height);
+                if (is_horizontal)
+                    child.set_width(content_size);
+                else
+                    child.set_height(content_size);
             }
 
             continue;
         }
 
-        // Column layout; calculate remaining size.
-        // Add one extra gap to offset the extra removed gap in loop
-        content_height += element.gap;
+        // Same layout; calculate remaining size.
+        content_size += element.gap;
 
         std::vector<size_t> grow_child_ref;
         grow_child_ref.reserve(element.children_slice.length);
 
         for (size_t k = 0; k < element.children_slice.length; ++k) {
             const Element& child = element_list[element.children_slice.offset + k];
-            content_height -= child.height + element.gap;
+            const float c_size = is_horizontal ? child.width : child.height;
+            const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-            if (child.height_config.type == ElementSize::GROW) {
+            content_size -= c_size + element.gap;
+
+            if (c_config.type == ElementSize::GROW) {
                 grow_child_ref.push_back(element.children_slice.offset + k);
             }
         }
 
-        // Shrinking is not possible since everything start at min_size.
-        if (content_height <= 0 || grow_child_ref.size() == 0) {
+        if (content_size <= 0 || grow_child_ref.size() == 0)
             continue;
-        }
 
         std::sort(
             grow_child_ref.begin(),
             grow_child_ref.end(),
-            [this](const size_t a, const size_t b) {
-                return element_list[a].height < element_list[b].height;           
+            [this, is_horizontal](const size_t a, const size_t b) {
+                if (is_horizontal)
+                    return element_list[a].width < element_list[b].width;
+                return element_list[a].height < element_list[b].height;
             }
         );
 
@@ -455,152 +482,41 @@ void LayoutContext::grow_height() {
         size_t cr_index = 1;
         float grow_amount = 0;
 
-        while (content_height > 0 && grow_child_ref.size() > 0) {
+        while (content_size > 0 && grow_child_ref.size() > 0) {
             if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
-                grow_amount = content_height / grow_child_ref.size();
+                grow_amount = content_size / grow_child_ref.size();
             }
             else {
                 const size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
+                const float size_a = is_horizontal ? element_list[a].width : element_list[a].height;
+                const float size_b = is_horizontal ? element_list[b].width : element_list[b].height;
 
-                if (element_list[a].height <= element_list[b].height) {
+                if (size_a <= size_b) {
                     cr_index += 1;
                     continue;
                 }
 
                 grow_amount = std::min(
-                    element_list[a].height - element_list[b].height,
-                    content_height / (uint32_t) cr_index
+                    size_a - size_b,
+                    content_size / (uint32_t) cr_index
                 );
             }
            
-            // Has to remove element mid-iteration so cannot use range/iterator
             for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
                 const size_t child_index = grow_child_ref[ref_index];
+                const float current_size = is_horizontal ? element_list[child_index].width : element_list[child_index].height;
 
-                float expected_height = element_list[child_index].height + grow_amount;
+                float expected_size = current_size + grow_amount;
 
-                element_list[child_index].set_height(
-                    element_list[child_index].height + grow_amount    
-                );
-                content_height -= grow_amount;
+                if (is_horizontal)
+                    element_list[child_index].set_width(expected_size);
+                else
+                    element_list[child_index].set_height(expected_size);
 
-                if (expected_height > element_list[child_index].height) {                    
-                    content_height += expected_height - element_list[child_index].height;
+                const float final_size = is_horizontal ? element_list[child_index].width : element_list[child_index].height;
+                content_size -= (final_size - current_size);
 
-                    grow_child_ref.erase(grow_child_ref.begin() + ref_index);
-                    ref_index -= 1;
-                    cr_index -= 1;
-                }
-            }
-        }
-    }
-}
-
-void LayoutContext::grow_width() {
-    // Size the children, from their parent
-    for (auto iter = queue.cbegin(); iter != queue.cend(); ++iter) {
-        Element& element = element_list[*iter];
-
-        if (element.children_slice.length == 0) {
-            continue;
-        }
-
-        float content_width = element.width - element.padding.left - element.padding.right;
-        const float child_width = content_width
-                                  - (element.children_slice.length - 1) * element.gap;
-
-        // Percent sizing go here, as if the parent is grow, it must have been grown
-        // by their grandparent.
-        for (size_t k = 0; k < element.children_slice.length; ++k) {
-            Element& child = element_list[element.children_slice.offset + k];
-            
-            if (child.width_config.type != ElementSize::PERCENT) {
-                continue;
-            }
-
-            child.set_width(child_width);
-        }
-
-        if (element.direction == LayoutDirection::COLUMN) {
-            // Column layout so just make grow span the element
-            for (size_t k = 0; k < element.children_slice.length; ++k) {
-                Element& child = element_list[element.children_slice.offset + k];
-
-                if (child.width_config.type != ElementSize::GROW) {
-                    continue;
-                }
-
-                child.set_width(content_width);
-            }
-
-            continue;
-        }
-
-        // Row layout; calculate remaining size.
-        // Add one extra gap to offset the extra removed gap in loop
-        content_width += element.gap;
-
-        std::vector<size_t> grow_child_ref;
-        grow_child_ref.reserve(element.children_slice.length);
-
-        for (size_t k = 0; k < element.children_slice.length; ++k) {
-            const Element& child = element_list[element.children_slice.offset + k];
-            content_width -= child.width + element.gap;
-
-            if (child.width_config.type == ElementSize::GROW) {
-                grow_child_ref.push_back(element.children_slice.offset + k);
-            }
-        }
-
-        // Shrinking is not possible since everything start at min_size.
-        if (content_width <= 0 || grow_child_ref.size() == 0) {
-            continue;
-        }
-
-        std::sort(
-            grow_child_ref.begin(),
-            grow_child_ref.end(),
-            [this](const size_t a, const size_t b) {
-                return element_list[a].width < element_list[b].width;              
-            }
-        );
-
-        // Share the grow value based on width
-        size_t cr_index = 1;
-        float grow_amount = 0;
-
-        while (content_width > 0 && grow_child_ref.size() > 0) {
-            if (cr_index >= grow_child_ref.size() || grow_child_ref.size() == 1) {
-                grow_amount = content_width / grow_child_ref.size();
-            }
-            else {
-                const size_t a = grow_child_ref[cr_index], b = grow_child_ref[cr_index - 1];
-
-                if (element_list[a].width <= element_list[b].width) {
-                    cr_index += 1;
-                    continue;
-                }
-
-                grow_amount = std::min(
-                    element_list[a].width - element_list[b].width,
-                    content_width / (uint32_t) cr_index
-                );
-            }
-
-            // Has to remove element mid-iteration so cannot use range/iterator
-            for (auto ref_index = 0; ref_index < cr_index; ++ref_index) {
-                size_t child_index = grow_child_ref[ref_index];
-
-                float expected_width = element_list[child_index].width + grow_amount;
-
-                element_list[child_index].set_width(
-                    element_list[child_index].width + grow_amount
-                );
-                content_width -= grow_amount;
-
-                if (expected_width > element_list[child_index].width) {
-                    content_width += expected_width - element_list[child_index].width;
-
+                if (expected_size > final_size) {
                     grow_child_ref.erase(grow_child_ref.begin() + ref_index);
                     ref_index -= 1;
                     cr_index -= 1;
@@ -616,9 +532,8 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
     for (size_t qidx : queue) {
         auto& element = element_list[qidx];
         TextData* data = std::get_if<TextData>(&element.data);
-        if (data == nullptr) {
+        if (data == nullptr)
             continue;
-        }
 
         data->line_info.clear();
 
@@ -632,47 +547,52 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
 
         size_t idx = 0;
         const size_t length = data->content.size();
+        line_end = length; // Default for single word lines
 
-        while (idx != length) {
+        while (idx < length) {
+            const size_t prev_idx = idx;
             const uint32_t codepoint = get_codepoint(data->content, idx);
+            const auto& ch = ctx.get_char(codepoint);
+            idx++;
 
             if (codepoint == 32) {
-                word_end = idx - 1;
+                word_end = prev_idx == 0 ? 0 : prev_idx - 1;
 
-                if (line_width <= 0 && word_width > max_width) {
+                if (line_width == 0 && word_width > max_width) {
                     data->line_info.push_back({
                         .limit = word_end,
                         .width = word_width                              
                     });
 
+                    line_width = 0;
                     word_width = 0;
-                    idx++;
                     continue;
                 }
 
-                if (line_width + word_width + space_width > max_width) {
+                if (line_width + word_width + (line_width == 0 ? 0 : space_width) > max_width) {
                     data->line_info.push_back({
                         .limit = line_end,
                         .width = line_width,                              
                     });
 
-                    line_end = word_end;
                     line_width = word_width;
+                    line_end = word_end;
                     word_width = 0;
-                    idx++;
                     continue;
                 }
 
                 line_width += word_width + (line_width == 0 ? 0 : space_width);
                 line_end = word_end;
                 word_width = 0;
-                idx++;
                 continue;
             }
 
-            word_width += ctx.get_char(codepoint).advance >> 6;
-            idx++;
-            continue;
+            if (idx == length) {
+                word_width += std::max(static_cast<float>(ch.advance >> 6), 
+                                       static_cast<float>(ch.bearing.x + ch.sz.width));
+            } else {
+                word_width += ch.advance >> 6;
+            }
         }
 
         // add the remaining line to the context
@@ -683,20 +603,20 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
                     .width = line_width,                               
                 });
                 data->line_info.push_back({
-                    .limit = idx,
+                    .limit = length - 1,
                     .width = word_width
                 });
             }
             else { 
                 data->line_info.push_back({
-                    .limit = idx,
-                    .width = line_width + word_width + space_width
+                    .limit = length - 1,
+                    .width = line_width + word_width + (line_width == 0 ? 0 : space_width)
                 });
             }
         }
         else if (word_width > 0) {
             data->line_info.push_back({
-                .limit = idx,
+                .limit = length - 1,
                 .width = word_width        
             });
         }
