@@ -25,6 +25,8 @@ struct WidgetState {
     KeyCallback on_key_down = nullptr;
     KeyCallback on_key_up = nullptr;
     TextCallback on_text = nullptr;
+    HoverCallback on_hover = nullptr;
+    ClickCallback on_click = nullptr;
     bool grabs_keyboard = false;
 
     virtual ElementConfig generate_config() const = 0;
@@ -45,6 +47,8 @@ protected:
         cfg.on_key_down = on_key_down;
         cfg.on_key_up = on_key_up;
         cfg.on_text = on_text;
+        cfg.on_hover = on_hover;
+        cfg.on_click = on_click;
         cfg.grabs_keyboard = grabs_keyboard;
     }
 };
@@ -91,6 +95,8 @@ public:
     Derived& on_key_down(KeyCallback cb) { state->on_key_down = std::move(cb); return static_cast<Derived&>(*this); }
     Derived& on_key_up(KeyCallback cb) { state->on_key_up = std::move(cb); return static_cast<Derived&>(*this); }
     Derived& on_text(TextCallback cb) { state->on_text = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_hover(HoverCallback cb) { state->on_hover = std::move(cb); return static_cast<Derived&>(*this); }
+    Derived& on_click(ClickCallback cb) { state->on_click = std::move(cb); return static_cast<Derived&>(*this); }
     Derived& grabs_keyboard(bool g = true) { state->grabs_keyboard = g; return static_cast<Derived&>(*this); }
 
     ElementConfig generate_config() const { return state->generate_config(); }

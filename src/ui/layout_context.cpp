@@ -190,7 +190,9 @@ void LayoutContext::open_element(const ElementConfig config) {
         .on_mouse_move = config.on_mouse_move,
         .on_key_down = config.on_key_down,
         .on_key_up = config.on_key_up,
-        .on_text = config.on_text
+        .on_text = config.on_text,
+        .on_hover = config.on_hover,
+        .on_click = config.on_click
     };
 
     if (element.position.type == ElementPosition::ATTACH_PARENT) {

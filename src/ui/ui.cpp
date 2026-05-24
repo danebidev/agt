@@ -34,63 +34,79 @@ void UIRoot::on_mouse_down(input::MouseButton b) {
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     focused_element = current;
 
-    while (current) {
-        if (current->on_mouse_down) {
-            current->on_mouse_down(b);
-            pressed_element = current;
-            break;
+    bubble_event(current, [&](Element& e) {
+        if (e.on_mouse_down) {
+            e.on_mouse_down(b);
+            pressed_element = &e;
+            return true;
         }
-
-        if (current->id == 0)
-            break;
-        current = layout_ctx.get_element(current->parent_id);
-    }
+        return false;
+    });
 }
 
 void UIRoot::on_mouse_up(input::MouseButton b) {
-    auto current = pressed_element;
-    while (current) {
-        if (current->on_mouse_up) {
-            current->on_mouse_up(b);
-            break;
-        }
-
-        if (current->id == 0)
-            break;
-        current = layout_ctx.get_element(current->parent_id);
+    auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
+    
+    if (pressed_element && current == pressed_element) {
+        bubble_event(current, [&](Element& e) {
+            if (e.on_click) {
+                e.on_click(b);
+                return true;
+            }
+            return false;
+        });
     }
+
+    bubble_event(pressed_element, [&](Element& e) {
+        if (e.on_mouse_up) {
+            e.on_mouse_up(b);
+            return true;
+        }
+        return false;
+    });
+
     pressed_element = nullptr;
 }
 
 void UIRoot::on_mouse_move(input::MouseMotion m) {
     last_mouse_pos = m.pos;
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
-    while (current) {
-        if (current->on_mouse_move) {
-            current->on_mouse_move(m);
-            break;
-        }
 
-        if (current->id == 0)
-            break;
-        current = layout_ctx.get_element(current->parent_id);
+    if (current != hovered_element) {
+        if (hovered_element) {
+            bubble_event(hovered_element, [](Element& e) {
+                if (e.on_hover) { e.on_hover(false); return true; }
+                return false;
+            });
+        }
+        hovered_element = current;
+        if (hovered_element) {
+            bubble_event(hovered_element, [](Element& e) {
+                if (e.on_hover) { e.on_hover(true); return true; }
+                return false;
+            });
+        }
     }
+
+    bubble_event(current, [&](Element& e) {
+        if (e.on_mouse_move) {
+            e.on_mouse_move(m);
+            return true;
+        }
+        return false;
+    });
 }
 
 void UIRoot::on_key_down(input::KeyEvent k) {
     bool exclusive = false;
-    auto current = focused_element;
-    while (current) {
-        if (current->on_key_down) {
-            current->on_key_down(k);
-            exclusive = current->grabs_keyboard;
-            break;
+    bubble_event(focused_element, [&](Element& e) {
+        if (e.on_key_down) {
+            e.on_key_down(k);
+            exclusive = e.grabs_keyboard;
+            return true;
         }
-
-        if (current->id == 0)
-            break;
-        current = layout_ctx.get_element(current->parent_id);
-    }
+        return false;
+    });
 
     if (!exclusive && global_on_key_down) {
         global_on_key_down(k);
@@ -99,18 +115,14 @@ void UIRoot::on_key_down(input::KeyEvent k) {
 
 void UIRoot::on_key_up(input::KeyEvent k) {
     bool exclusive = false;
-    auto current = focused_element;
-    while (current) {
-        if (current->on_key_up) {
-            current->on_key_up(k);
-            exclusive = current->grabs_keyboard;
-            break;
+    bubble_event(focused_element, [&](Element& e) {
+        if (e.on_key_up) {
+            e.on_key_up(k);
+            exclusive = e.grabs_keyboard;
+            return true;
         }
-
-        if (current->id == 0)
-            break;
-        current = layout_ctx.get_element(current->parent_id);
-    }
+        return false;
+    });
 
     if (!exclusive && global_on_key_up) {
         global_on_key_up(k);
@@ -119,21 +131,30 @@ void UIRoot::on_key_up(input::KeyEvent k) {
 
 void UIRoot::on_text(const std::string& t) {
     bool exclusive = false;
-    auto current = focused_element;
+    bubble_event(focused_element, [&](Element& e) {
+        if (e.on_text) {
+            e.on_text(t);
+            exclusive = e.grabs_keyboard;
+            return true;
+        }
+        return false;
+    });
+
+    if (!exclusive && global_on_text) {
+        global_on_text(t);
+    }
+}
+
+void UIRoot::bubble_event(Element* start, std::function<bool(Element&)> callback) {
+    auto current = start;
     while (current) {
-        if (current->on_text) {
-            current->on_text(t);
-            exclusive = current->grabs_keyboard;
+        if (callback(*current)) {
             break;
         }
 
         if (current->id == 0)
             break;
         current = layout_ctx.get_element(current->parent_id);
-    }
-
-    if (!exclusive && global_on_text) {
-        global_on_text(t);
     }
 }
 

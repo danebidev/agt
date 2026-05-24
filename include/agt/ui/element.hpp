@@ -4,6 +4,7 @@
 #include <agt/input/input.hpp>
 #include <cstdint>
 #include <glm/ext/vector_float3.hpp>
+#include <optional>
 #include <variant>
 #include <vector>
 
@@ -17,6 +18,8 @@ typedef std::function<void(input::MouseButton)> MouseCallback;
 typedef std::function<void(input::MouseMotion)> MouseMotionCallback;
 typedef std::function<void(input::KeyEvent)> KeyCallback;
 typedef std::function<void(const std::string&)> TextCallback;
+typedef std::function<void(bool)> HoverCallback;
+typedef std::function<void(input::MouseButton)> ClickCallback;
 
 struct Cursor {
     float x;
@@ -208,6 +211,8 @@ struct ElementConfig {
     KeyCallback on_key_down = nullptr;
     KeyCallback on_key_up = nullptr;
     TextCallback on_text = nullptr;
+    HoverCallback on_hover = nullptr;
+    ClickCallback on_click = nullptr;
 };
 
 // Internal element data for layout/draw
@@ -237,6 +242,8 @@ struct Element {
     KeyCallback on_key_down = nullptr;
     KeyCallback on_key_up = nullptr;
     TextCallback on_text = nullptr;
+    HoverCallback on_hover = nullptr;
+    ClickCallback on_click = nullptr;
 
     void draw(Data& data) const;
     void set_width(float width);
