@@ -35,10 +35,12 @@ void Keyboard::feedKey(uint32_t keycode, bool pressed, Input& input) {
 
     xkb_keysym_t sym = xkb_state_key_get_one_sym(state, keycode);
 
+    uint32_t evdev_keycode = keycode - 8;
+
     if(pressed)
-        input.key_down({ keycode, sym, modifiers });
+        input.key_down({ evdev_keycode, sym, modifiers });
     else
-        input.key_up({keycode, sym, modifiers });
+        input.key_up({ evdev_keycode, sym, modifiers });
 
     if (pressed) {
         xkb_compose_state_feed(compose_state, sym);
@@ -57,7 +59,7 @@ void Keyboard::feedKey(uint32_t keycode, bool pressed, Input& input) {
         char buf[64];
         int n = xkb_state_key_get_utf8(state, keycode, buf, sizeof(buf));
 
-        if (n > 0)
+        if (n > 0 && static_cast<unsigned char>(buf[0]) >= 32)
             input.text(std::string(buf, n));
     }
 }
