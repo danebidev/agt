@@ -32,12 +32,12 @@ void UIRoot::set_size(uint32_t width, uint32_t height) {
 
 void UIRoot::on_mouse_down(input::MouseButton b) {
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
-    focused_element = current;
+    focused_element_id = current ? current->id : 0;
 
-    bubble_event(current, [&](Element& e) {
+    bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_mouse_down) {
             e.on_mouse_down(b);
-            pressed_element = &e;
+            pressed_element_id = e.id;
             return true;
         }
         return false;
@@ -47,8 +47,8 @@ void UIRoot::on_mouse_down(input::MouseButton b) {
 void UIRoot::on_mouse_up(input::MouseButton b) {
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     
-    if (pressed_element && current == pressed_element) {
-        bubble_event(current, [&](Element& e) {
+    if (pressed_element_id != 0 && current && current->id == pressed_element_id) {
+        bubble_event(pressed_element_id, [&](Element& e) {
             if (e.on_click) {
                 e.on_click(b);
                 return true;
@@ -57,7 +57,7 @@ void UIRoot::on_mouse_up(input::MouseButton b) {
         });
     }
 
-    bubble_event(pressed_element, [&](Element& e) {
+    bubble_event(pressed_element_id, [&](Element& e) {
         if (e.on_mouse_up) {
             e.on_mouse_up(b);
             return true;
@@ -65,30 +65,31 @@ void UIRoot::on_mouse_up(input::MouseButton b) {
         return false;
     });
 
-    pressed_element = nullptr;
+    pressed_element_id = 0;
 }
 
 void UIRoot::on_mouse_move(input::MouseMotion m) {
     last_mouse_pos = m.pos;
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
+    size_t current_id = current ? current->id : 0;
 
-    if (current != hovered_element) {
-        if (hovered_element) {
-            bubble_event(hovered_element, [](Element& e) {
+    if (current_id != hovered_element_id) {
+        if (hovered_element_id != 0) {
+            bubble_event(hovered_element_id, [](Element& e) {
                 if (e.on_hover) { e.on_hover(false); return true; }
                 return false;
             });
         }
-        hovered_element = current;
-        if (hovered_element) {
-            bubble_event(hovered_element, [](Element& e) {
+        hovered_element_id = current_id;
+        if (hovered_element_id != 0) {
+            bubble_event(hovered_element_id, [](Element& e) {
                 if (e.on_hover) { e.on_hover(true); return true; }
                 return false;
             });
         }
     }
 
-    bubble_event(current, [&](Element& e) {
+    bubble_event(hovered_element_id, [&](Element& e) {
         if (e.on_mouse_move) {
             e.on_mouse_move(m);
             return true;
@@ -99,7 +100,7 @@ void UIRoot::on_mouse_move(input::MouseMotion m) {
 
 void UIRoot::on_key_down(input::KeyEvent k) {
     bool exclusive = false;
-    bubble_event(focused_element, [&](Element& e) {
+    bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_key_down) {
             e.on_key_down(k);
             exclusive = e.grabs_keyboard;
@@ -115,7 +116,7 @@ void UIRoot::on_key_down(input::KeyEvent k) {
 
 void UIRoot::on_key_up(input::KeyEvent k) {
     bool exclusive = false;
-    bubble_event(focused_element, [&](Element& e) {
+    bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_key_up) {
             e.on_key_up(k);
             exclusive = e.grabs_keyboard;
@@ -131,7 +132,7 @@ void UIRoot::on_key_up(input::KeyEvent k) {
 
 void UIRoot::on_text(const std::string& t) {
     bool exclusive = false;
-    bubble_event(focused_element, [&](Element& e) {
+    bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_text) {
             e.on_text(t);
             exclusive = e.grabs_keyboard;
@@ -145,8 +146,12 @@ void UIRoot::on_text(const std::string& t) {
     }
 }
 
-void UIRoot::bubble_event(Element* start, std::function<bool(Element&)> callback) {
-    auto current = start;
+void UIRoot::bubble_event(size_t id, std::function<bool(Element&)> callback) {
+    if (id == 0)
+        return;
+
+    Element* current = layout_ctx.get_element_by_id(id);
+
     while (current) {
         if (callback(*current)) {
             break;

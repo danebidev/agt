@@ -154,6 +154,13 @@ Element* LayoutContext::get_element(size_t index) {
     return &element_list[index];
 }
 
+Element* LayoutContext::get_element_by_id(size_t id) {
+    if (id >= id_map.size()) {
+        return nullptr;
+    }
+    return get_element(id_map[id]);
+}
+
 void LayoutContext::add_element(const ElementConfig config) {
     open_element(config);
     for (const auto& children : config.children) { add_element(children); }
@@ -713,7 +720,7 @@ void LayoutContext::position() {
 
             if (element.direction == LayoutDirection::COLUMN) {
                 child.x = cursor.x + (free_width - child.width) / 2
-                          * static_cast<float>(element.align_x);
+                          * static_cast<float>(child.align_x);
                 child.y = cursor.y;
 
                 cursor.y += child.height + element.gap;
@@ -721,7 +728,7 @@ void LayoutContext::position() {
             else {
                 child.x = cursor.x;
                 child.y = cursor.y + (free_height - child.height) / 2
-                          * static_cast<float>(element.align_y);
+                          * static_cast<float>(child.align_y);
 
                 cursor.x += child.width + element.gap;
             }

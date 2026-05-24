@@ -24,9 +24,9 @@ struct UIRoot {
     TextCallback global_on_text = nullptr;
 
     glm::uvec2 last_mouse_pos = {0, 0};
-    Element* pressed_element = nullptr;
-    Element* focused_element = nullptr;
-    Element* hovered_element = nullptr;
+    size_t pressed_element_id = 0;
+    size_t focused_element_id = 0;
+    size_t hovered_element_id = 0;
 
     UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, FontManager& fonts) :
         generator(generator),
@@ -49,7 +49,7 @@ struct UIRoot {
     void on_text(const std::string& t);
 
   private:
-    void bubble_event(Element* start, std::function<bool(Element&)> callback);
+    void bubble_event(size_t id, std::function<bool(Element&)> callback);
 };
 
 } // namespace agt::ui
