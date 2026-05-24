@@ -33,11 +33,11 @@ void UIRoot::set_size(uint32_t width, uint32_t height) {
 void UIRoot::on_mouse_down(input::MouseButton b) {
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     focused_element_id = current ? current->id : 0;
+    pressed_element_id = focused_element_id;
 
     bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_mouse_down) {
             e.on_mouse_down(b);
-            pressed_element_id = e.id;
             return true;
         }
         return false;

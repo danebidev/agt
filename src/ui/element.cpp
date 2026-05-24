@@ -51,6 +51,9 @@ void Element::set_height(const float value) {
 }
 
 void Element::draw_text(Data& data, const TextData payload) const {
+    if (payload.content.empty())
+        return;
+
     size_t idx = 0;
 
     const float line_width = width - padding.left - padding.right;
