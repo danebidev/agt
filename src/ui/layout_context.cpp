@@ -179,7 +179,7 @@ void LayoutContext::open_element(const ElementConfig config) {
         .align_y = config.align_y,
         .padding = config.padding,
         .gap = config.gap,        
-        .background = config.background,
+        .background = config.background ? config.background : stack.top().background,
         .data = config.data,
         .children_slice = {
             .length = config.children.size()

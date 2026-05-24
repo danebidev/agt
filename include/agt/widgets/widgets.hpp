@@ -14,7 +14,7 @@ struct WidgetState {
     ElementSize width = ElementSize::fit();
     ElementSize height = ElementSize::fit();
     Padding padding = {0, 0, 0, 0};
-    Color background = {0, 0, 0};
+    std::optional<Color> background = std::nullopt;
     float gap = 0;
     Alignment align_x = Alignment::BEGIN;
     Alignment align_y = Alignment::BEGIN;

@@ -196,7 +196,7 @@ struct ElementConfig {
     Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
     Padding padding = {0, 0, 0, 0};
     float gap = 0;
-    Color background = {0, 0, 0};
+    std::optional<Color> background = std::nullopt;
     ElementData data = {};
     std::vector<ElementConfig> children = {};
 
@@ -225,7 +225,7 @@ struct Element {
     const Alignment align_x, align_y;
     const Padding padding;
     const float gap;
-    const Color background;
+    const std::optional<Color> background;
     ElementData data;
     ElementSlice children_slice;
 
