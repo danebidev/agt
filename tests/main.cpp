@@ -23,96 +23,143 @@ using namespace agt::backend;
 void s(int sig) { dwhbll::debug::panic("Signal received: {}", sig); }
 
 struct Application {
-    float width = 200;
-    int direction = 1;
-    AttachPoint attach_point = AttachPoint::TOP_LEFT;
-
-    Label frametime_label;
-    Label moving_label;
-    HBox moving_box;
+    Label frametime;
+    Label interaction;
+    Label input_field;
     Root root;
 
     Application() {
-        frametime_label = Label("Frametime: 0ms")
-            .position(ElementPosition::absolute(1, {10, 10}))
-            .width(200).height(ElementSize::fit())
+        uint32_t def_size = 14;
+        uint32_t title_size = 28;
+        uint32_t header_size = 20;
+
+        frametime = Label("Frametime: 0ms")
+            .font_size(def_size)
+            .padding(8)
             .background(0.2, 0.2, 0.2)
-            .padding(5);
+            .align_x(Alignment::CENTER);
 
-        moving_label = Label("floating")
-            .fit_x().fit_y()
-            .background(1, 0.5, 0)
-            .padding(5);
+        interaction = Label("Interaction: None")
+            .font_size(def_size)
+            .padding(4)
+            .background(0.1, 0.3, 0.1)
+            .grow_x();
 
-        moving_box = HBox {
-            Label("L").background(0.8, 0.2, 0.2).padding(10),
-            VBox {
-                Label("Top").background(0.2, 0.8, 0.2).padding(5).grow_x(),
-                Label("Bottom").background(0.2, 0.2, 0.8).padding(5).grow_x(),
-            }.grow_x().gap(5),
-            Label("R").background(0.8, 0.2, 0.8).padding(10),
-        }
-        .width(width).height(150)
-        .background(0.1, 0.1, 0.1)
-        .gap(10)
-        .padding(10)
-        .align_x(Alignment::CENTER)
-        .align_y(Alignment::CENTER);
+        input_field = Label("Type here...")
+            .font_size(def_size)
+            .grow_x().fit_y()
+            .background(0.05, 0.05, 0.05)
+            .padding(8)
+            .grabs_keyboard(true)
+            .on_text([this](const std::string& t) {
+                if (input_field.text() == "Type here...")
+                    input_field.text("");
+                input_field.text(input_field.text() + t);
+            })
+            .on_key_down([this](input::KeyEvent k) {
+                if (k.keycode == KEY_BACKSPACE) {
+                    auto s = input_field.text();
+                    if (!s.empty()) {
+                        s.pop_back();
+                        input_field.text(s);
+                    }
+                }
+                interaction.text(std::format("Interaction: key_down ({})", k.keycode));
+            });
 
         root = Root {
-            frametime_label,
             VBox {
-                Label("agt test")
-                    .width(ElementSize::fit())
-                    .height(40)
-                    .background(0.3, 0.3, 0.3)
-                    .padding(10, 5)
-                    .align_x(Alignment::CENTER),
-
-                moving_box,
+                HBox {
+                    Label("agt feature test")
+                        .font_size(title_size)
+                        .grow_x().padding(15, 10)
+                        .background(0.2, 0.3, 0.4),
+                    frametime.grow_x()
+                }.grow_x().gap(1),
 
                 HBox {
-                    Label("Left").background(0.4, 0.2, 0.2).padding(10).grow_x(),
-                    Label("Right").background(0.2, 0.4, 0.2).padding(10).grow_x(),
-                }.grow_x().gap(20),
+                    VBox {
+                        Label("Layout & Sizing").font_size(header_size).padding(4),
 
-                Label("footer")
-                    .grow_x().height(ElementSize::fit())
-                    .background(0, 0, 0)
-                    .padding(5)
+                        VBox {
+                            Label("50% Width").width_percent(0.5).background(0.5, 0.2, 0.2).padding(4).font_size(def_size),
+                            Label("80% Width").width_percent(0.8).background(0.2, 0.5, 0.2).padding(4).font_size(def_size),
+                        }.grow_x().gap(4).padding(8).background(0.1, 0.1, 0.1),
+
+                        VBox {
+                            Label("Alignment Test").font_size(def_size),
+                            HBox {
+                                Label("Top").align_y(Alignment::BEGIN).background(0.3, 0.3, 0.3).padding(8),
+                                Label("Center").align_y(Alignment::CENTER).background(0.4, 0.4, 0.4).padding(8),
+                                Label("Bottom").align_y(Alignment::END).background(0.5, 0.5, 0.5).padding(8),
+                            }.grow_x().height(80).gap(8).background(0.15, 0.15, 0.15).padding(4)
+                        }.grow_x().gap(4).padding(8).background(0.1, 0.1, 0.1),
+
+                        HBox {
+                            Label("Grow").grow_x().background(0.2, 0.2, 0.5).padding(8),
+                            Label("Fixed 80").width(80).background(0.5, 0.2, 0.5).padding(8),
+                            Label("Fit").fit_x().background(0.2, 0.5, 0.5).padding(8),
+                        }.grow_x().gap(10).padding(8).background(0.1, 0.1, 0.1)
+                    }.grow_x().gap(10).padding(10).background(0.12, 0.12, 0.12),
+
+                    VBox {
+                        Label("Interactions").font_size(header_size).padding(4),
+
+                        HBox {
+                            Label("Hover & Click")
+                                .grow_x().padding(12)
+                                .background(0.3, 0.3, 0.3)
+                                .font_size(def_size)
+                                .on_hover([this](bool hovered) {
+                                    interaction.text(std::format("Interaction: hover ({})", hovered ? "Enter" : "Leave"));
+                                })
+                                .on_click([this](input::MouseButton b) {
+                                    interaction.text(std::format("Interaction: click (button {})", (int)b));
+                                }),
+
+                            Label("Mouse Move")
+                                .grow_x().padding(12)
+                                .background(0.3, 0.3, 0.3)
+                                .font_size(def_size)
+                                .on_mouse_move([this](input::MouseMotion m) {
+                                    interaction.text(std::format("Interaction: mouse_move ({}, {})", m.pos.x, m.pos.y));
+                                })
+                        }.grow_x().gap(8),
+
+                        VBox {
+                            Label("Bubbling Test (Click Child)").font_size(def_size).align_x(Alignment::CENTER),
+                            Label("Child (No Listener)")
+                                .padding(10)
+                                .background(0.4, 0.2, 0.4)
+                                .grow_x()
+                        }
+                        .padding(8)
+                        .background(0.2, 0.2, 0.2)
+                        .on_mouse_down([this](input::MouseButton b) {
+                            interaction.text("Interaction: bubbled mouse_down");
+                        }),
+
+                        VBox {
+                            Label("Keyboard Input").font_size(def_size),
+                            input_field
+                        }.grow_x().gap(4)
+
+                    }.grow_x().gap(10).padding(10).background(0.12, 0.12, 0.12)
+                }.grow_x().grow_y().gap(1),
+
+                interaction
             }
             .grow_x().grow_y()
-            .align_x(Alignment::CENTER)
-            .align_y(Alignment::CENTER)
-            .padding(50)
-            .background(0.15, 0.15, 0.15)
-            .gap(20)
+            .background(0.08, 0.08, 0.08)
         };
     }
 
     void update(uint32_t dt) {
-        frametime_label.text(std::format("Frametime: {}ms", dt));
-
-        width += dt / 1000. * 100. * direction;
-        if (width > 500) {
-            direction = -1;
-            attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
-        }
-        else if (width < 200) {
-            direction = 1;
-            attach_point = static_cast<AttachPoint>((static_cast<int>(attach_point) + 1) % 9);
-        }
-
-        moving_label.position(ElementPosition::attach_parent(
-            2, AttachPoint::CENTER, attach_point
-        ));
-
-        moving_box.width(width);
+        frametime.text(std::format("Frametime: {}ms", dt));
     }
 
     void generate_ui(LayoutContext& ctx) {
         root.generate(ctx);
-        ctx.add_element(moving_label.generate_config());
     }
 };
 
@@ -135,15 +182,15 @@ int main(int argc, char** argv) {
     window->close.subscribe([&](auto unsub) { el.stop(); });
 
     agt::gl::Renderer gl_renderer(*backend, el);
-    TextRendering text;
+    FontManager fonts;
 
     Application application;
 
     UIRoot ui_root([&application](LayoutContext& ctx) { application.generate_ui(ctx); },
                    [&application](uint32_t dt) { application.update(dt); },
-                   {0.1, 0.4, 0.9},
+                   {0.1, 0.1, 0.1},
                    {window->state.width, window->state.height},
-                   text);
+                   fonts);
     agt::gl::Window gl_window(gl_renderer, window.get(), ui_root);
 
     el.start();
