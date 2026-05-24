@@ -5,7 +5,7 @@ namespace agt::ui {
 
 struct Data {
     draw::DrawCtx& draw_ctx;
-    struct TextRendering& text_render;
+    struct FontManager& fonts;
 };
 
 struct ElementSlice {

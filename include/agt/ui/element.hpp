@@ -169,18 +169,16 @@ enum class Alignment {
 };
 
 struct TextConfig {
-    // size_t / uint32_t font_id;
-    // uint32_t font_size;
-    // no support for color from backend yet
-    // Color color;
-    TextAlign alignment;  
+    uint32_t font_id = 0;
+    uint32_t font_size = 24;
+    TextAlign alignment = TextAlign::LEFT;
 };
 
 struct TextData {
     std::string content;
     TextConfig config;
 
-    TextData(std::string content, TextConfig config = {.alignment = TextAlign::LEFT}) : content(content), config(config) {}
+    TextData(std::string content, TextConfig config = {}) : content(content), config(config) {}
 
   private:
     friend class LayoutContext;

@@ -31,7 +31,7 @@ void LayoutContext::begin_layout() {
     max_id = 1;
 }
 
-void LayoutContext::end_layout(TextRendering& ctx) {
+void LayoutContext::end_layout(FontManager& fonts) {
     // Close the main root element.
     // All remaining childs on children_stack must be root's.
     Element& root = stack.top();
@@ -95,10 +95,10 @@ void LayoutContext::end_layout(TextRendering& ctx) {
             extend_queue(element.children_slice);
         }
        
-        measure_text(ctx);
+        measure_text(fonts);
         fit_width();
         grow_width();
-        wrap_text(ctx);
+        wrap_text(fonts);
         fit_height();
         grow_height();
         position();
@@ -293,7 +293,7 @@ void LayoutContext::close_element() {
     children_stack.push_back(open_element);
 }
 
-void LayoutContext::measure_text(TextRendering& ctx) {
+void LayoutContext::measure_text(FontManager& fonts) {
     for (size_t qidx : queue) {
         auto& element = element_list[qidx];
         
@@ -315,7 +315,7 @@ void LayoutContext::measure_text(TextRendering& ctx) {
         const size_t length = data->content.size();
         while (idx < length) {
             const uint32_t codepoint = get_codepoint(data->content, idx);
-            const auto& ch = ctx.get_char(codepoint);
+            const auto& ch = fonts.get_glyph(data->config.font_id, data->config.font_size, codepoint);
             idx++;
 
             if (idx == length) {
@@ -528,7 +528,7 @@ void LayoutContext::grow_axis(Axis axis) {
     }
 }
 
-void LayoutContext::wrap_text(TextRendering& ctx) {
+void LayoutContext::wrap_text(FontManager& fonts) {
     // TODO maybe move by word and also cache word size?
     // since text element cannot hold children any direction will work
     for (size_t qidx : queue) {
@@ -539,7 +539,8 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
 
         data->line_info.clear();
 
-        const uint32_t space_width = ctx.get_char(32).advance >> 6;
+        const uint32_t space_width = fonts.get_glyph(data->config.font_id,
+                                            data->config.font_size, 32).advance >> 6;
 
         const float max_width = element.width - element.padding.left - element.padding.right;
         uint32_t line_width = 0;
@@ -554,7 +555,7 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
         while (idx < length) {
             const size_t prev_idx = idx;
             const uint32_t codepoint = get_codepoint(data->content, idx);
-            const auto& ch = ctx.get_char(codepoint);
+            const auto& ch = fonts.get_glyph(data->config.font_id, data->config.font_size, codepoint);
             idx++;
 
             if (codepoint == 32) {
@@ -630,7 +631,9 @@ void LayoutContext::wrap_text(TextRendering& ctx) {
         }
 
         // set the height
-        element.set_height(ctx.line_height * data->line_info.size() + element.padding.top + element.padding.bottom);
+        const auto& metrics = fonts.get_metrics(data->config.font_id, data->config.font_size);
+        element.set_height(metrics.line_height * data->line_info.size()
+                            + element.padding.top + element.padding.bottom);
     }
 }
 

@@ -56,11 +56,13 @@ void Element::draw_text(Data& data, const TextData payload) const {
     const float line_width = width - padding.left - padding.right;
     const float content_height = height - padding.top - padding.bottom;
 
-    const float visual_text_height = data.text_render.line_height * (payload.line_info.size() - 1) 
-                                     + (data.text_render.ascent - data.text_render.descent);
+    const auto& metrics = data.fonts.get_metrics(payload.config.font_id, payload.config.font_size);
+
+    const float text_height = metrics.line_height * (payload.line_info.size() - 1)
+                                     + (metrics.ascent - metrics.descent);
 
     // vertically center the block of text
-    float vertical_offset = (content_height - visual_text_height) / 2.0f;
+    float vertical_offset = (content_height - text_height) / 2.0f;
     if (vertical_offset < 0) vertical_offset = 0;
 
     Cursor cursor = {
@@ -75,17 +77,23 @@ void Element::draw_text(Data& data, const TextData payload) const {
         Cursor line_cursor = cursor;
 
         line_cursor.x += (line_width - line.width) / 2.0f * static_cast<uint32_t>(payload.config.alignment);
-        line_cursor.y += data.text_render.ascent;
+        line_cursor.y += metrics.ascent;
+
+        // baseline must be at an integer position or we get blurry text
+        float rounded_y = std::round(line_cursor.y);
 
         while (idx <= line.limit) {
             const uint32_t codepoint = get_codepoint(payload.content, idx);
-            const auto character = data.text_render.get_char(codepoint);
-            const int32_t index = data.text_render.get_glyph_texture(data.draw_ctx, codepoint);
+            const auto character = data.fonts.get_glyph(payload.config.font_id, payload.config.font_size,
+                    codepoint);
+            const int32_t index = data.fonts.get_glyph_texture(data.draw_ctx, payload.config.font_id,
+                                                               payload.config.font_size, codepoint);
 
             data.draw_ctx.add_rect_fill(
-                {line_cursor.x + character.bearing.x, line_cursor.y - character.bearing.y, text_z},
+                { std::round(line_cursor.x + character.bearing.x),
+                  std::round(rounded_y - character.bearing.y), text_z },
                 character.sz,
-                {0, 0, 0},
+                {1, 1, 1},
                 index
             );
             line_cursor.x += character.advance >> 6;
@@ -94,7 +102,7 @@ void Element::draw_text(Data& data, const TextData payload) const {
 
         // idx is currently at a break-character.
         ++idx;
-        cursor.y += data.text_render.line_height;
+        cursor.y += metrics.line_height;
     }   
 }
 

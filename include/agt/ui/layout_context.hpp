@@ -41,7 +41,7 @@ class LayoutContext {
 
     void begin_layout();
     void add_element(const ElementConfig config);
-    void end_layout(TextRendering& ctx);
+    void end_layout(FontManager& fonts);
 
     void draw(Data& data);
 
@@ -52,7 +52,7 @@ class LayoutContext {
     void open_element(const ElementConfig config);
     void close_element();
 
-    void measure_text(TextRendering& ctx);
+    void measure_text(FontManager& fonts);
     void fit_axis(Axis axis);
     void grow_axis(Axis axis);
 
@@ -62,7 +62,7 @@ class LayoutContext {
     void grow_width() { grow_axis(Axis::HORIZONTAL); }
 
 
-    void wrap_text(TextRendering& ctx);
+    void wrap_text(FontManager& fonts);
     void position();
 
     // Add the children idx to the queue

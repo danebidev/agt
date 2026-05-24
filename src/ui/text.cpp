@@ -12,11 +12,11 @@ using namespace dwhbll::console;
 
 namespace agt::ui {
 
-Character::Character(FT_Face& face, int c) {
-    FT_Error error = FT_Load_Char(face, c, FT_LOAD_RENDER);
+Character::Character(FT_Face face, uint32_t codepoint) {
+    FT_Error error = FT_Load_Char(face, codepoint, FT_LOAD_RENDER);
     if(error)
         panic("Failed to load character '{}' while loading font: {:X}",
-                             static_cast<char>(c), error); // hacky, but good enough
+                             static_cast<char>(codepoint), error);
 
     sz = { face->glyph->bitmap.width, face->glyph->bitmap.rows };
     bearing = { static_cast<int32_t>(face->glyph->bitmap_left),
@@ -28,81 +28,99 @@ Character::Character(FT_Face& face, int c) {
         pixels.assign(face->glyph->bitmap.buffer, face->glyph->bitmap.buffer + buf_size);
 }
 
-TextRendering::TextRendering() {
-    default_font_path();
-
+FontManager::FontManager() {
     FT_Error error = FT_Init_FreeType(&ft);
     if(error)
         panic("Failed loading freetype: {:X}", error);
-    load_font();
+    load_default_font();
 }
 
-TextRendering::~TextRendering() {
-    if(face)
+FontManager::~FontManager() {
+    for (auto& [id, face] : faces) {
         FT_Done_Face(face);
+    }
     FT_Done_FreeType(ft);
 }
 
-void TextRendering::default_font_path() {
+uint32_t FontManager::load_font(const std::filesystem::path& path) {
+    FT_Face face;
+    if(FT_New_Face(ft, path.c_str(), 0, &face))
+        panic("Failed loading font: {}", path.string());
+
+    uint32_t id = next_font_id++;
+    faces[id] = face;
+    return id;
+}
+
+uint32_t FontManager::load_default_font() {
     if (!FcInit())
         panic("Fontconfig init failed\n");
 
-    FcPattern *pattern = FcNameParse((FcChar8 *)"sans-serif");
+    FcPattern *pattern = FcNameParse((FcChar8 *)"monospace");
     FcConfigSubstitute(NULL, pattern, FcMatchPattern);
     FcDefaultSubstitute(pattern);
 
     FcResult result;
     FcPattern *font = FcFontMatch(NULL, pattern, &result);
 
+    std::string font_path;
     if (font) {
         FcChar8 *file = NULL;
-
-        if (FcPatternGetString(font, FC_FILE, 0, &file) == FcResultMatch) {
-            std::string s = reinterpret_cast<const char*>(file);
-            trace("Setting font to '{}'", s);
-            font_path = s;
-        }
-
+        if (FcPatternGetString(font, FC_FILE, 0, &file) == FcResultMatch)
+            font_path = reinterpret_cast<const char*>(file);
         FcPatternDestroy(font);
     }
-
-    FcPatternDestroy(pattern);
     FcFini();
+
+    if (font_path.empty())
+        panic("Default font not found");
+
+    return load_font(font_path);
 }
 
-void TextRendering::load_font() {
-    if(face)
-        FT_Done_Face(face);
-    if(FT_New_Face(ft, font_path.c_str(), 0, &face))
-        panic("Failed loading font");
-
-    // TODO: make this configurable
-    FT_Set_Pixel_Sizes(face, 0, 24);  
-
-    ascent = face->size->metrics.ascender >> 6;
-    descent = face->size->metrics.descender >> 6;
-    line_height = face->size->metrics.height >> 6;
-
-    characters.clear();
-
-    // Only load the first 128 ascii characters initially.
-    // Other characters will be lazy loaded when necessary
-    for (int c = 0; c < 128; c++) {
-        characters.emplace(c, Character(face, c));
-    }
+void FontManager::set_size(FT_Face face, uint32_t size) {
+    FT_Set_Pixel_Sizes(face, 0, size);
 }
 
-Character& TextRendering::get_char(int c) {
-    auto it = characters.find(c);
-    if (it == characters.end()) {
-        characters.emplace(c, Character(face, static_cast<uint8_t>(c)));
-        it = characters.find(c);
-    }
-    return it->second;
+const FontMetrics& FontManager::get_metrics(uint32_t font_id, uint32_t size) {
+    FontInstanceKey key = { font_id, size };
+    auto it = metrics_cache.find(key);
+    if (it != metrics_cache.end())
+        return it->second;
+
+    auto face_it = faces.find(font_id);
+    if (face_it == faces.end())
+        panic("Font ID {} not found", font_id);
+
+    FT_Face face = face_it->second;
+    set_size(face, size);
+
+    FontMetrics metrics;
+    metrics.ascent = face->size->metrics.ascender >> 6;
+    metrics.descent = face->size->metrics.descender >> 6;
+    metrics.line_height = face->size->metrics.height >> 6;
+
+    return metrics_cache.emplace(key, metrics).first->second;
 }
 
-int TextRendering::get_glyph_texture(draw::DrawCtx& ctx, int c) {
-    Character& ch = get_char(c);
+Character& FontManager::get_glyph(uint32_t font_id, uint32_t size, uint32_t codepoint) {
+    GlyphKey key = { font_id, size, codepoint };
+    auto it = glyph_cache.find(key);
+    if (it != glyph_cache.end())
+        return it->second;
+
+    auto face_it = faces.find(font_id);
+    if (face_it == faces.end())
+        panic("Font ID {} not found", font_id);
+
+    FT_Face face = face_it->second;
+    set_size(face, size);
+
+    return glyph_cache.emplace(key, Character(face, codepoint)).first->second;
+}
+
+int32_t FontManager::get_glyph_texture(draw::DrawCtx& ctx, uint32_t font_id, uint32_t size, uint32_t codepoint) {
+    Character& ch = get_glyph(font_id, size, codepoint);
 
     for (int i = 0; i < ctx.textures.size(); ++i) {
         if (ctx.textures[i].src_buf == ch.pixels.data() && 
@@ -112,16 +130,15 @@ int TextRendering::get_glyph_texture(draw::DrawCtx& ctx, int c) {
         }
     }
 
-    // Not found
     draw::Texture t;
     t.id = 0;
     t.sz = ch.sz;
     t.src_buf = ch.pixels.data();
     t.status = draw::Texture::Status::CREATE;
 
-    size_t size = t.sz.width * t.sz.height;
-    t.buf.resize(size * 4);
-    for (size_t i = 0; i < size; ++i) {
+    size_t pixel_count = t.sz.width * t.sz.height;
+    t.buf.resize(pixel_count * 4);
+    for (size_t i = 0; i < pixel_count; ++i) {
         uint8_t a = ch.pixels[i];
         size_t out = i * 4;
         t.buf[out + 0] = 255;

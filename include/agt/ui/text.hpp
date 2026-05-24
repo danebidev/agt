@@ -1,12 +1,14 @@
 #pragma once
 
-#include <agt/ui/ui.hpp>
+#include <agt/ui/utils.hpp>
+#include <agt/utils.hpp>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
 #include <map>
 #include <filesystem>
+#include <vector>
 
 namespace agt::ui {
 
@@ -17,33 +19,61 @@ struct Character {
     glm::ivec2 bearing;
     // in 1/64th pixels
     long advance;
-    uint32_t min_y, max_y;
 
-    Character(FT_Face& face, int c);
+    Character(FT_Face face, uint32_t codepoint);
 };
 
-struct TextRendering {
+struct FontMetrics {
+    int ascent;
+    int descent;
+    int line_height;
+};
+
+struct GlyphKey {
+    uint32_t font_id;
+    uint32_t size;
+    uint32_t codepoint;
+
+    bool operator<(const GlyphKey& other) const {
+        if (font_id != other.font_id)
+            return font_id < other.font_id;
+        if (size != other.size)
+            return size < other.size;
+        return codepoint < other.codepoint;
+    }
+};
+
+struct FontInstanceKey {
+    uint32_t font_id;
+    uint32_t size;
+
+    bool operator<(const FontInstanceKey& other) const {
+        if (font_id != other.font_id)
+            return font_id < other.font_id;
+        return size < other.size;
+    }
+};
+
+class FontManager {
 private:
     FT_Library ft;
-    FT_Face face = nullptr;
+    std::map<uint32_t, FT_Face> faces;
+    std::map<GlyphKey, Character> glyph_cache;
+    std::map<FontInstanceKey, FontMetrics> metrics_cache;
+    uint32_t next_font_id = 0;
 
-    std::map<int, Character> characters;
+    void set_size(FT_Face face, uint32_t size);
 
 public:
-    std::filesystem::path font_path;
+    FontManager();
+    ~FontManager();
 
-    int ascent = 0;
-    int descent = 0;
-    int line_height = 0;
+    uint32_t load_font(const std::filesystem::path& path);
+    uint32_t load_default_font();
 
-    TextRendering();
-    ~TextRendering();
-
-    void default_font_path();
-    void load_font();
-
-    Character& get_char(int c);
-    int32_t get_glyph_texture(draw::DrawCtx& ctx, int c);
+    const FontMetrics& get_metrics(uint32_t font_id, uint32_t size);
+    Character& get_glyph(uint32_t font_id, uint32_t size, uint32_t codepoint);
+    int32_t get_glyph_texture(draw::DrawCtx& ctx, uint32_t font_id, uint32_t size, uint32_t codepoint);
 };
 
 }

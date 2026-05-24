@@ -12,7 +12,7 @@ void UIRoot::update(uint32_t dt) {
 void UIRoot::compute_layout() {
     layout_ctx.begin_layout();
     generator(layout_ctx);
-    layout_ctx.end_layout(data.text_render);
+    layout_ctx.end_layout(data.fonts);
 }
 
 draw::DrawCtx& UIRoot::draw() {

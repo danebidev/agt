@@ -28,10 +28,10 @@ struct UIRoot {
     Element* focused_element = nullptr;
     Element* hovered_element = nullptr;
 
-    UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, TextRendering& text) :
+    UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, FontManager& fonts) :
         generator(generator),
         callback(callback),
-        data(draw_ctx, text),
+        data(draw_ctx, fonts),
         draw_ctx(s_),
         layout_ctx(LayoutContext(bg, s_)) {}
 
