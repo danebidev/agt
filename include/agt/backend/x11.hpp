@@ -40,8 +40,10 @@ private:
 struct Window : public backend::Window {
     Window(Backend& backend, uint32_t width, uint32_t height, std::string title);
 
-    bool is_ready() const override { return mapped; };
+    bool is_ready() const override { return handle_valid; };
     void* native_surface() override { return (void*)win; };
+
+    void show() override;
 
     void handle_event(const XEvent& ev);
 
@@ -52,6 +54,7 @@ private:
     ::Atom wm_delete;
 
     friend Backend;
+    bool handle_valid = false;
     bool mapped = false;
     uint64_t last_frame_ms = 0;
     uint32_t frame_interval_ms = 16;

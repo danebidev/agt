@@ -88,10 +88,8 @@ Backend::Backend(utils::EventLoop& el) {
             if (!w->mapped) continue;
 
             uint64_t diff = t - w->last_frame_ms;
-            if (diff >= w->frame_interval_ms) {
-                w->last_frame_ms = t;
-                w->frame(diff);
-            }
+            w->last_frame_ms = t;
+            w->frame(diff);
         }
     });
 }
@@ -170,7 +168,10 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height, std::string t
 
     XStoreName(dpy, win, title.c_str());
     backend.register_window(win, this);
+    handle_valid = true;
+}
 
+void Window::show() {
     XMapWindow(dpy, win);
     XSync(dpy, false);
     backend.drain_events();
@@ -186,11 +187,17 @@ input::MouseButton from_x11_button(uint32_t x11_button) {
 
 void Window::handle_event(const XEvent& ev) {
     switch (ev.type) {
+        case Expose:
+            trace("x11: Expose");
+            if (ev.xexpose.count == 0)
+                frame(0);
+            break;
         case MapNotify:
             trace("x11: MapNotify");
             if(mapped) break;
             mapped = true;
             last_frame_ms = now();
+            frame(0);
             break;
         case ConfigureNotify: {
             trace("x11: ConfigureNotify");

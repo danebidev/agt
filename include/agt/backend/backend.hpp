@@ -26,6 +26,8 @@ struct Window {
     virtual bool is_ready() const = 0;
 
     virtual void* native_surface() = 0;
+
+    virtual void show() = 0;
 };
 
 using WindowPtr = std::unique_ptr<Window>;

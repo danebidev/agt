@@ -49,6 +49,10 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
 
     if(!window->configured) {
         window->configured = true;
+        if (!window->egl_window) {
+            window->egl_window.reset(wl_egl_window_create(window->wl_surface.get(), window->state.width,
+                                                          window->state.height));
+        }
         window->frame_cb = wl_surface_frame(window->wl_surface.get());
         wl_callback_add_listener(window->frame_cb, &wl_surface_frame_list, window);
     }
@@ -99,9 +103,6 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height)
     wl_surface.reset(wl_compositor_create_surface(backend.compositor()));
     if(!wl_surface)
         dwhbll::debug::panic("Failed to create wl_surface");
-    
-    egl_window.reset(wl_egl_window_create(wl_surface.get(), state.width,
-                                          state.height));
 
     xdg_surface.reset(xdg_wm_base_get_xdg_surface(backend.xdg_wm(), wl_surface.get()));
     if(!xdg_surface)
@@ -114,12 +115,20 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height)
     xdg_toplevel_add_listener(xdg_toplevel.get(), &xdg_toplevel_list, this);
 
     wl_surface_commit(wl_surface.get());
-    wl_display_roundtrip((wl_display*) backend.native_display());
 }
 
 Window::~Window() {
     if(frame_cb)
         wl_callback_destroy(frame_cb);
+}
+
+void Window::show() {
+    if (!egl_window) {
+        egl_window.reset(wl_egl_window_create(wl_surface.get(), state.width,
+                                              state.height));
+    }
+    
+    wl_surface_commit(wl_surface.get());
 }
 
 } // namespace agt::wl

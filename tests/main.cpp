@@ -177,14 +177,14 @@ int main(int argc, char** argv) {
     else
         backend = new x11::Backend(el);
 
-    WindowPtr window = backend->create_window(1080, 720, "foo");
-
-    window->close.subscribe([&](auto unsub) { el.stop(); });
-
     agt::gl::Renderer gl_renderer(*backend, el);
     FontManager fonts;
 
     Application application;
+
+    WindowPtr window = backend->create_window(1080, 720, "foo");
+
+    window->close.subscribe([&](auto unsub) { el.stop(); });
 
     UIRoot ui_root([&application](LayoutContext& ctx) { application.generate_ui(ctx); },
                    [&application](uint32_t dt) { application.update(dt); },
@@ -192,6 +192,8 @@ int main(int argc, char** argv) {
                    {window->state.width, window->state.height},
                    fonts);
     agt::gl::Window gl_window(gl_renderer, window.get(), ui_root);
+
+    window->show();
 
     el.start();
 }

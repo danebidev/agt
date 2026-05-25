@@ -52,6 +52,8 @@ public:
     bool is_ready() const override { return configured; };
     void* native_surface() override { return egl_window.get(); };
 
+    void show() override;
+
 private:
     friend void wl_surface_frame(void* data, wl_callback* cb, uint32_t time);
     friend void xdg_surface_configure(void* data, struct xdg_surface* surface, uint32_t serial);
