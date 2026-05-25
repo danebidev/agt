@@ -8,30 +8,30 @@ struct BoxState : WidgetState {
     LayoutDirection direction;
     std::vector<WidgetPtr> children;
 
-    ElementConfig generate_config() const override {
-        ElementConfig cfg;
-        apply_base_config(cfg);
+    void generate_ui(LayoutContext& ctx) const override {
+        ElementConfig cfg = get_base_config();
         cfg.direction = direction;
+        ctx.open_element(cfg);
         for (const auto& child : children) {
-            cfg.children.push_back(child->generate_config());
+            child->generate_ui(ctx);
         }
-        return cfg;
+        ctx.close_element();
     }
 };
 
-template <typename Derived>
-class BoxBase : public WidgetHandle<Derived, BoxState> {
+class BoxBase : public WidgetHandle<BoxState> {
 public:
-    using WidgetHandle<Derived, BoxState>::WidgetHandle;
-    using WidgetHandle<Derived, BoxState>::state;
+    using WidgetHandle<BoxState>::WidgetHandle;
+    using WidgetHandle<BoxState>::state;
 
-    Derived& add(WidgetPtr child) {
-        state->children.push_back(std::move(child));
-        return static_cast<Derived&>(*this);
+    template <typename Self>
+    Self&& add(this Self&& self, WidgetPtr child) {
+        self.state->children.push_back(std::move(child));
+        return std::forward<Self>(self);
     }
 };
 
-class Box : public BoxBase<Box> {
+class Box : public BoxBase {
 public:
     using BoxBase::BoxBase;
     Box(LayoutDirection dir)
@@ -47,7 +47,7 @@ public:
     }
 };
 
-class HBox : public BoxBase<HBox> {
+class HBox : public BoxBase {
 public:
     using BoxBase::BoxBase;
     HBox() : BoxBase(std::make_shared<BoxState>()) {
@@ -60,7 +60,7 @@ public:
     }
 };
 
-class VBox : public BoxBase<VBox> {
+class VBox : public BoxBase {
 public:
     using BoxBase::BoxBase;
     VBox() : BoxBase(std::make_shared<BoxState>()) {

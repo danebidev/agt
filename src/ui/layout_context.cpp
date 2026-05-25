@@ -1,6 +1,7 @@
 #include "agt/ui/layout_context.hpp"
 #include "agt/ui/element.hpp"
 #include "agt/ui/text.hpp"
+#include "dwhbll/console/debug.hpp"
 #include <algorithm>
 #include <cassert>
 #include <variant>
@@ -9,6 +10,7 @@ namespace agt::ui {
 
 void LayoutContext::begin_layout() {
     stack = std::stack<Element>();
+    children_start_stack = std::stack<size_t>();
     children_stack.clear();
     id_map.clear();
     element_list.clear();
@@ -26,6 +28,7 @@ void LayoutContext::begin_layout() {
         .height = static_cast<float>(height),
         .background = background,
     });
+    children_start_stack.push(0);
 
     id_map.push_back(0);
     max_id = 1;
@@ -33,38 +36,14 @@ void LayoutContext::begin_layout() {
 
 void LayoutContext::end_layout(FontManager& fonts) {
     // Close the main root element.
-    // All remaining childs on children_stack must be root's.
-    Element& root = stack.top();
-    root.children_slice.offset = element_list.size();
+    close_element();
 
-    size_t float_count = 0;
-
-    for (auto iter = children_stack.cbegin(); iter != children_stack.end(); ++iter) {
-        const Element child = *iter;
-
-        if (child.position.type != ElementPosition::FLOW) {
-            ++float_count;
-            stack.push(child);
-            continue;
-        }
-
-        id_map[child.id] = element_list.size();
-        element_list.push_back(child);
-        root.children_slice.length += 1;
-    }
-
-    for (size_t k = 0; k < float_count; k++) {
-        Element child = stack.top();
-        stack.pop();
-
-        id_map[child.id] = element_list.size();
-        root_indices.push_back(element_list.size());
-        element_list.push_back(child);
-    }
+    Element root = children_stack.back();
+    children_stack.pop_back();
 
     id_map[root.id] = element_list.size();
+    root_indices.push_back(element_list.size());
     element_list.push_back(root);
-    root_indices.push_back(element_list.size() - 1);
 
     // resolve parent id for attach element
     for (auto& element : element_list) {
@@ -161,23 +140,12 @@ Element* LayoutContext::get_element_by_id(size_t id) {
     return get_element(id_map[id]);
 }
 
-void LayoutContext::add_element(const ElementConfig config) {
-    open_element(config);
-    for (const auto& children : config.children) { add_element(children); }
-    close_element();
-}
-
 void LayoutContext::open_element(const ElementConfig config) {
-    // Text element cannot hold children.
-    // TODO reflect that in the configuration, somehow?
-    // std::variant<ElementConfig, TextElementConfig, ImageElementConfig, CustomElementConfig>?
-    assert(!std::holds_alternative<TextData>(config.data) || config.children.size() == 0);
-    // same deal here
-    assert(config.position.type == ElementPosition::FLOW || config.position.z_index != 0);
+    ASSERT(config.position.type == ElementPosition::FLOW || config.position.z_index != 0);
 
     Element element = Element {
         .id = max_id,
-        .parent_id = stack.top().id,
+        .parent_id = stack.empty() ? 0 : stack.top().id,
         .position = config.position,
         .width_config = config.width,
         .height_config = config.height,
@@ -186,10 +154,10 @@ void LayoutContext::open_element(const ElementConfig config) {
         .align_y = config.align_y,
         .padding = config.padding,
         .gap = config.gap,        
-        .background = config.background ? config.background : stack.top().background,
+        .background = config.background ? config.background : (stack.empty() ? std::nullopt : stack.top().background),
         .data = config.data,
         .children_slice = {
-            .length = config.children.size()
+            .length = 0
         },
         .grabs_keyboard = config.grabs_keyboard,
         .on_mouse_down = config.on_mouse_down,
@@ -202,76 +170,48 @@ void LayoutContext::open_element(const ElementConfig config) {
         .on_click = config.on_click
     };
 
-    if (element.position.type == ElementPosition::ATTACH_PARENT) {
+    if (!stack.empty() && element.position.type == ElementPosition::ATTACH_PARENT) {
         element.position.attach.id = stack.top().id;
     }
     
     max_id++;
     id_map.push_back(0);
 
-    switch (config.width.type) {
-        case ElementSize::FIXED: {
-            element.width = config.width.fixed_val;
-            break;
-        }
+    std::visit(overloads {
+        [&](ElementSize::Fixed v) { element.width = v.value; },
+        [&](ElementSize::Grow v) { element.width = v.constraint.min; },
+        [&](ElementSize::Percent v) { element.width = v.constraint.min; },
+        [](auto) {}
+    }, config.width.value);
 
-        case ElementSize::GROW: {
-            element.width = config.width.clamp_val.min;
-            break;
-        }
-
-        case ElementSize::PERCENT: {
-            element.width = config.width.percent_val.min;
-            break;
-        }
-
-        default:
-            break;
-    }
-
-    switch (config.height.type) {
-        case ElementSize::FIXED: {
-            element.height = config.height.fixed_val;
-            break;
-        }
-
-        case ElementSize::GROW: {
-            element.height = config.height.clamp_val.min;
-            break;
-        }
-
-        case ElementSize::PERCENT: {
-            element.height = config.height.percent_val.min;
-            break;
-        }
-
-        default:
-            break;
-    }
+    std::visit(overloads {
+        [&](ElementSize::Fixed v) { element.height = v.value; },
+        [&](ElementSize::Grow v) { element.height = v.constraint.min; },
+        [&](ElementSize::Percent v) { element.height = v.constraint.min; },
+        [](auto) {}
+    }, config.height.value);
 
     stack.push(element);
+    children_start_stack.push(children_stack.size());
 }
 
 void LayoutContext::close_element() {
     Element open_element = stack.top();
     stack.pop();
 
+    size_t children_start = children_start_stack.top();
+    children_start_stack.pop();
+    size_t total_children = children_stack.size() - children_start;
+
     size_t float_count = 0;
     open_element.children_slice.offset = element_list.size();
+    open_element.children_slice.length = total_children;
 
-    // Since the extra stack also reverse the children order, we need two passes
-    // to A. get them out in insertion order then B. clear from stack.
-    // Why not std::queue? Each group of children must be LIFO.
-    for (
-        auto iter = children_stack.cend() - open_element.children_slice.length; 
-        iter != children_stack.cend();
-        ++iter
-    ) {
-        const Element child = *iter;
+    for (size_t i = 0; i < total_children; ++i) {
+        const Element child = children_stack[children_start + i];
 
         if (child.position.type != ElementPosition::FLOW) {
             ++float_count;
-            // stack can be borrowed as we do not use for anything right now.
             stack.push(child);
             open_element.children_slice.length -= 1;
             continue;
@@ -281,20 +221,19 @@ void LayoutContext::close_element() {
         element_list.push_back(child);
     }
 
-    for (size_t k = 0; k < float_count + open_element.children_slice.length; ++k) {
-        children_stack.pop_back();
-    }
-
     // Resolve floating element later to ensure non-floating children are contiguous.
     // Why not reverse the order for this? They undergo z-sorting; std::sort is
     // not stable. Recommend setting proper z level or avoid overlap.
     for (size_t k = 0; k < float_count; k++) {
-        Element& child = stack.top();
+        Element child = stack.top();
+        stack.pop();
+
         id_map[child.id] = element_list.size();
         root_indices.push_back(element_list.size());
         element_list.push_back(child);
-        stack.pop();
     }
+
+    children_stack.erase(children_stack.begin() + children_start, children_stack.end());
 
     // Then put itself to children_stack
     children_stack.push_back(open_element);
@@ -304,10 +243,10 @@ void LayoutContext::measure_text(FontManager& fonts) {
     for (size_t qidx : queue) {
         auto& element = element_list[qidx];
         
-        if (element.width_config.type == ElementSize::FIT) {
+        if (std::holds_alternative<ElementSize::Fit>(element.width_config.value)) {
             element.width = element.padding.left + element.padding.right;
         }
-        if (element.height_config.type == ElementSize::FIT) {
+        if (std::holds_alternative<ElementSize::Fit>(element.height_config.value)) {
             element.height = element.padding.top + element.padding.bottom;
         }
 
@@ -334,7 +273,7 @@ void LayoutContext::measure_text(FontManager& fonts) {
             }
         }
 
-        if (element.width_config.type == ElementSize::FIT) {
+        if (std::holds_alternative<ElementSize::Fit>(element.width_config.value)) {
             element.width = full_width + element.padding.left + element.padding.right;
         }
     }
@@ -347,7 +286,7 @@ void LayoutContext::fit_axis(Axis axis) {
         Element& element = element_list[*iter];
 
         const auto& config = is_horizontal ? element.width_config : element.height_config;
-        if (config.type != ElementSize::FIT)
+        if (!std::holds_alternative<ElementSize::Fit>(config.value))
             continue;
 
         const LayoutDirection axis_dir = is_horizontal ? LayoutDirection::ROW : LayoutDirection::COLUMN;
@@ -365,8 +304,8 @@ void LayoutContext::fit_axis(Axis axis) {
                     const float c_size = is_horizontal ? child.width : child.height;
                     const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-                    if (c_config.type == ElementSize::PERCENT) {
-                        total_percent += c_config.percent_val.percent;
+                    if (auto* p = std::get_if<ElementSize::Percent>(&c_config.value)) {
+                        total_percent += p->constraint.percent;
                     }
                     else {
                         child_size += c_size;
@@ -375,7 +314,7 @@ void LayoutContext::fit_axis(Axis axis) {
                     size += element.gap;
                 }
 
-                assert(total_percent < 1);
+                ASSERT(total_percent < 1);
                 size += child_size / ( 1-total_percent );
                 if (is_horizontal)
                     element.set_width(size);
@@ -429,7 +368,7 @@ void LayoutContext::grow_axis(Axis axis) {
             Element& child = element_list[element.children_slice.offset + k];
             const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-            if (c_config.type != ElementSize::PERCENT) {
+            if (!std::holds_alternative<ElementSize::Percent>(c_config.value)) {
                 continue;
             }
 
@@ -444,7 +383,7 @@ void LayoutContext::grow_axis(Axis axis) {
                 Element& child = element_list[element.children_slice.offset + k];
                 const auto& c_config = is_horizontal ? child.width_config : child.height_config;
 
-                if (c_config.type != ElementSize::GROW)
+                if (!std::holds_alternative<ElementSize::Grow>(c_config.value))
                     continue;
 
                 if (is_horizontal)
@@ -469,7 +408,7 @@ void LayoutContext::grow_axis(Axis axis) {
 
             content_size -= c_size + element.gap;
 
-            if (c_config.type == ElementSize::GROW) {
+            if (std::holds_alternative<ElementSize::Grow>(c_config.value)) {
                 grow_child_ref.push_back(element.children_slice.offset + k);
             }
         }

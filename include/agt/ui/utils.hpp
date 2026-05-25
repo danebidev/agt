@@ -1,6 +1,9 @@
 #pragma once
 #include "agt/ui/draw.hpp"
 
+template<class... Ts>
+struct overloads : Ts... { using Ts::operator()...; };
+
 namespace agt::ui {
 
 struct Data {

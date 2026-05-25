@@ -8,24 +8,26 @@ struct LabelState : WidgetState {
     std::string text;
     TextConfig config;
 
-    ElementConfig generate_config() const override {
-        ElementConfig cfg;
-        apply_base_config(cfg);
+    void generate_ui(LayoutContext& ctx) const override {
+        ElementConfig cfg = get_base_config();
         cfg.data = TextData(text, config);
-        return cfg;
+        ctx.open_element(cfg);
+        ctx.close_element();
     }
 };
 
-struct Label : public WidgetHandle<Label, LabelState> {
+struct Label : public WidgetHandle<LabelState> {
     using WidgetHandle::WidgetHandle;
     Label(std::string text = "") : WidgetHandle(std::make_shared<LabelState>()) {
         state->text = std::move(text);
     }
 
-    Label& text(std::string t) { state->text = std::move(t); return *this; }
+    template <typename Self>
+    Self&& text(this Self&& self, std::string t) { self.state->text = std::move(t); return std::forward<Self>(self); }
     const std::string& text() const { return state->text; }
 
-    Label& font_size(uint32_t s) { state->config.font_size = s; return *this; }
+    template <typename Self>
+    Self&& font_size(this Self&& self, uint32_t s) { self.state->config.font_size = s; return std::forward<Self>(self); }
     uint32_t font_size() const { return state->config.font_size; }
 };
 

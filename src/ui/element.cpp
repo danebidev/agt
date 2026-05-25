@@ -2,9 +2,6 @@
 #include "agt/ui/text.hpp"
 #include "agt/ui/utils.hpp"
 
-template<class... Ts>
-struct overloads : Ts... { using Ts::operator()...; };
-
 namespace agt::ui {
 
 void Element::draw(Data& data) const {   
@@ -19,35 +16,21 @@ void Element::draw(Data& data) const {
 }
 
 void Element::set_width(const float value) {
-    switch (width_config.type) {
-        case ElementSize::FIT:
-        case ElementSize::GROW:
-            width = width_config.clamp_val.clamp(value);
-            break;
-
-        case ElementSize::PERCENT:
-            width = width_config.percent_val.apply(value);
-            break;
-
-        default:
-            break;
-    }
+    std::visit(overloads {
+        [](ElementSize::Fixed) {},
+        [this, value](ElementSize::Fit v) { width = v.constraint.clamp(value); },
+        [this, value](ElementSize::Grow v) { width = v.constraint.clamp(value); },
+        [this, value](ElementSize::Percent v) { width = v.constraint.apply(value); }
+    }, width_config.value);
 }
 
 void Element::set_height(const float value) {
-    switch (height_config.type) {
-        case ElementSize::FIT:
-        case ElementSize::GROW:
-            height = height_config.clamp_val.clamp(value);
-            break;
-
-        case ElementSize::PERCENT:
-            height = height_config.percent_val.apply(value);
-            break;
-
-        default:
-            break;
-    }
+    std::visit(overloads {
+        [](ElementSize::Fixed) {},
+        [this, value](ElementSize::Fit v) { height = v.constraint.clamp(value); },
+        [this, value](ElementSize::Grow v) { height = v.constraint.clamp(value); },
+        [this, value](ElementSize::Percent v) { height = v.constraint.apply(value); }
+    }, height_config.value);
 }
 
 void Element::draw_text(Data& data, const TextData payload) const {

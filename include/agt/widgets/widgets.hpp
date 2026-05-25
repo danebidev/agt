@@ -5,6 +5,8 @@
 #include <memory>
 #include <vector>
 
+#include <utility>
+
 namespace agt::ui {
 
 struct WidgetState {
@@ -29,10 +31,11 @@ struct WidgetState {
     ClickCallback on_click = nullptr;
     bool grabs_keyboard = false;
 
-    virtual ElementConfig generate_config() const = 0;
+    virtual void generate_ui(LayoutContext& ctx) const = 0;
 
 protected:
-    void apply_base_config(ElementConfig& cfg) const {
+    ElementConfig get_base_config() const {
+        ElementConfig cfg;
         cfg.position = position;
         cfg.width = width;
         cfg.height = height;
@@ -50,12 +53,13 @@ protected:
         cfg.on_hover = on_hover;
         cfg.on_click = on_click;
         cfg.grabs_keyboard = grabs_keyboard;
+        return cfg;
     }
 };
 
 using WidgetPtr = std::shared_ptr<WidgetState>;
 
-template <typename Derived, typename State>
+template <typename State>
 class WidgetHandle {
 protected:
     std::shared_ptr<State> state;
@@ -64,42 +68,70 @@ public:
     WidgetHandle(std::shared_ptr<State> s) : state(std::move(s)) {}
     WidgetHandle() = default;
 
-    Derived& position(ElementPosition p) { state->position = p; return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& position(this Self&& self, ElementPosition p) { self.state->position = p; return std::forward<Self>(self); }
 
-    Derived& width(ElementSize s) { state->width = s; return static_cast<Derived&>(*this); }
-    Derived& width(float f) { state->width = ElementSize::fixed(f); return static_cast<Derived&>(*this); }
-    Derived& width_percent(float p) { state->width = ElementSize::percent({0, 0, p}); return static_cast<Derived&>(*this); }
-    Derived& grow_x() { state->width = ElementSize::grow(); return static_cast<Derived&>(*this); }
-    Derived& fit_x() { state->width = ElementSize::fit(); return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& width(this Self&& self, ElementSize s) { self.state->width = s; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& width(this Self&& self, float f) { self.state->width = ElementSize::fixed(f); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& width_percent(this Self&& self, float p) { self.state->width = ElementSize::percent({0, 0, p}); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& grow_x(this Self&& self) { self.state->width = ElementSize::grow(); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& fit_x(this Self&& self) { self.state->width = ElementSize::fit(); return std::forward<Self>(self); }
 
-    Derived& height(ElementSize s) { state->height = s; return static_cast<Derived&>(*this); }
-    Derived& height(float f) { state->height = ElementSize::fixed(f); return static_cast<Derived&>(*this); }
-    Derived& height_percent(float p) { state->height = ElementSize::percent({0, 0, p}); return static_cast<Derived&>(*this); }
-    Derived& grow_y() { state->height = ElementSize::grow(); return static_cast<Derived&>(*this); }
-    Derived& fit_y() { state->height = ElementSize::fit(); return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& height(this Self&& self, ElementSize s) { self.state->height = s; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& height(this Self&& self, float f) { self.state->height = ElementSize::fixed(f); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& height_percent(this Self&& self, float p) { self.state->height = ElementSize::percent({0, 0, p}); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& grow_y(this Self&& self) { self.state->height = ElementSize::grow(); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& fit_y(this Self&& self) { self.state->height = ElementSize::fit(); return std::forward<Self>(self); }
 
-    Derived& padding(Padding p) { state->padding = p; return static_cast<Derived&>(*this); }
-    Derived& padding(float all) { state->padding = {all, all, all, all}; return static_cast<Derived&>(*this); }
-    Derived& padding(float x, float y) { state->padding = {y, x, y, x}; return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& padding(this Self&& self, Padding p) { self.state->padding = p; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& padding(this Self&& self, float all) { self.state->padding = {all, all, all, all}; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& padding(this Self&& self, float x, float y) { self.state->padding = {y, x, y, x}; return std::forward<Self>(self); }
 
-    Derived& background(Color c) { state->background = c; return static_cast<Derived&>(*this); }
-    Derived& background(float r, float g, float b) { state->background = {r, g, b}; return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& background(this Self&& self, Color c) { self.state->background = c; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& background(this Self&& self, float r, float g, float b) { self.state->background = {r, g, b}; return std::forward<Self>(self); }
 
-    Derived& gap(float g) { state->gap = g; return static_cast<Derived&>(*this); }
-    Derived& align_x(Alignment a) { state->align_x = a; return static_cast<Derived&>(*this); }
-    Derived& align_y(Alignment a) { state->align_y = a; return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& gap(this Self&& self, float g) { self.state->gap = g; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& align_x(this Self&& self, Alignment a) { self.state->align_x = a; return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& align_y(this Self&& self, Alignment a) { self.state->align_y = a; return std::forward<Self>(self); }
 
-    Derived& on_mouse_down(MouseCallback cb) { state->on_mouse_down = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_mouse_up(MouseCallback cb) { state->on_mouse_up = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_mouse_move(MouseMotionCallback cb) { state->on_mouse_move = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_key_down(KeyCallback cb) { state->on_key_down = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_key_up(KeyCallback cb) { state->on_key_up = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_text(TextCallback cb) { state->on_text = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_hover(HoverCallback cb) { state->on_hover = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& on_click(ClickCallback cb) { state->on_click = std::move(cb); return static_cast<Derived&>(*this); }
-    Derived& grabs_keyboard(bool g = true) { state->grabs_keyboard = g; return static_cast<Derived&>(*this); }
+    template <typename Self>
+    Self&& on_mouse_down(this Self&& self, MouseCallback cb) { self.state->on_mouse_down = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_mouse_up(this Self&& self, MouseCallback cb) { self.state->on_mouse_up = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_mouse_move(this Self&& self, MouseMotionCallback cb) { self.state->on_mouse_move = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_key_down(this Self&& self, KeyCallback cb) { self.state->on_key_down = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_key_up(this Self&& self, KeyCallback cb) { self.state->on_key_up = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_text(this Self&& self, TextCallback cb) { self.state->on_text = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_hover(this Self&& self, HoverCallback cb) { self.state->on_hover = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& on_click(this Self&& self, ClickCallback cb) { self.state->on_click = std::move(cb); return std::forward<Self>(self); }
+    template <typename Self>
+    Self&& grabs_keyboard(this Self&& self, bool g = true) { self.state->grabs_keyboard = g; return std::forward<Self>(self); }
 
-    ElementConfig generate_config() const { return state->generate_config(); }
+    void generate_ui(LayoutContext& ctx) const { state->generate_ui(ctx); }
 
     operator WidgetPtr() const { return state; }
     std::shared_ptr<State> get_state() const { return state; }
@@ -123,7 +155,7 @@ public:
 
     void generate(LayoutContext& ctx) const {
         for (const auto& child : children) {
-            ctx.add_element(child->generate_config());
+            child->generate_ui(ctx);
         }
     }
 };

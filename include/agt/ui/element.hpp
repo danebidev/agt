@@ -61,31 +61,27 @@ struct ClampPercent {
 };
 
 struct ElementSize {
-    enum { FIXED, FIT, GROW, PERCENT } type;
-    union {
-        float fixed_val;
-        Clamp clamp_val;
-        ClampPercent percent_val;
-    };
+    struct Fixed { float value; };
+    struct Fit { Clamp constraint; };
+    struct Grow { Clamp constraint; };
+    struct Percent { ClampPercent constraint; };
 
-    static constexpr ElementSize fixed(float constraint) {
-        return {.type = ElementSize::FIXED,
-                .fixed_val = constraint};
+    std::variant<Fixed, Fit, Grow, Percent> value;
+
+    static constexpr ElementSize fixed(float val) {
+        return { .value = Fixed{val} };
     }
 
     static constexpr ElementSize fit(Clamp constraint = {0, 0}) {
-        return {.type = ElementSize::FIT,
-                .clamp_val = constraint};
+        return { .value = Fit{constraint} };
     }
 
     static constexpr ElementSize grow(Clamp constraint = {0, 0}) {
-        return {.type = ElementSize::GROW,
-                .clamp_val = constraint};
+        return { .value = Grow{constraint} };
     }
 
     static constexpr ElementSize percent(ClampPercent constraint = {0, 0, 0.5}) {
-        return {.type = ElementSize::PERCENT,
-                .percent_val = constraint};
+        return { .value = Percent{constraint} };
     }
 };
 
@@ -199,7 +195,6 @@ struct ElementConfig {
     float gap = 0;
     std::optional<Color> background = std::nullopt;
     ElementData data = {};
-    std::vector<ElementConfig> children = {};
 
     bool grabs_keyboard = false;
 
@@ -221,14 +216,14 @@ struct Element {
     size_t id;
     size_t parent_id;
     ElementPosition position;
-    const ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
+    ElementSize width_config = ElementSize::fit(), height_config = ElementSize::fit();
 
     float x = 0, y = 0, width = 0, height = 0;
-    const LayoutDirection direction;
-    const Alignment align_x, align_y;
-    const Padding padding;
-    const float gap;
-    const std::optional<Color> background;
+    LayoutDirection direction = LayoutDirection::ROW;
+    Alignment align_x = Alignment::BEGIN, align_y = Alignment::BEGIN;
+    Padding padding = {0, 0, 0, 0};
+    float gap = 0;
+    std::optional<Color> background = std::nullopt;
     ElementData data;
     ElementSlice children_slice;
 

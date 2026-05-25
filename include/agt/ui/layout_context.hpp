@@ -27,6 +27,8 @@ class LayoutContext {
     // and construct a new vector on that allocator every time instead
     std::vector<size_t> queue;
 
+    std::stack<size_t> children_start_stack;
+
     size_t max_id;
 
   public:
@@ -40,7 +42,6 @@ class LayoutContext {
     enum class Axis { HORIZONTAL, VERTICAL };
 
     void begin_layout();
-    void add_element(const ElementConfig config);
     void end_layout(FontManager& fonts);
 
     void draw(Data& data);
@@ -49,10 +50,10 @@ class LayoutContext {
     Element* get_element(size_t index);
     Element* get_element_by_id(size_t id);
 
-  private:
     void open_element(const ElementConfig config);
     void close_element();
 
+  private:
     void measure_text(FontManager& fonts);
     void fit_axis(Axis axis);
     void grow_axis(Axis axis);
