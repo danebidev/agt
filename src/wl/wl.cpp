@@ -1,4 +1,5 @@
 #include <agt/backend/wl.hpp>
+#include <agt/backend/wl-input.hpp>
 
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
@@ -36,6 +37,9 @@ void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
                                                         &xdg_wm_base_interface, 5));
         xdg_wm_base_add_listener(display->xdg_wm_base.get(), &xdg_wm_base_list, nullptr);
     }
+
+    if (display->input_manager)
+        display->input_manager->handle_global(interface, name, version);
 }
 
 void wl_registry_global_remove(void *data, wl_registry *registry, uint32_t name) {}
@@ -45,11 +49,12 @@ const wl_registry_listener wl_registry_list = {
     .global_remove = wl_registry_global_remove,
 };
 
-Backend::Backend(utils::EventLoop& el) 
+Backend::Backend(utils::EventLoop& el_)
     : wl_display(nullptr, &wl_display_disconnect),
       wl_registry(nullptr, &wl_registry_destroy),
       xdg_wm_base(nullptr, &xdg_wm_base_destroy),
-      wl_compositor(nullptr, &wl_compositor_destroy) {
+      wl_compositor(nullptr, &wl_compositor_destroy),
+      el(el_) {
     TRACE_FUNC("connecting to wl display");
     wl_display.reset(wl_display_connect(nullptr));
     if(!wl_display)
@@ -61,6 +66,8 @@ Backend::Backend(utils::EventLoop& el)
         dwhbll::debug::panic("wl: failed to create registry");
 
     wl_registry_add_listener(wl_registry.get(), &wl_registry_list, this);
+
+    input_manager = std::make_unique<InputManager>(*this);
 
     wl_display_roundtrip(wl_display.get());
 
@@ -86,6 +93,8 @@ Backend::Backend(utils::EventLoop& el)
         }
     });
 }
+
+Backend::~Backend() {}
 
 backend::WindowPtr Backend::create_window(uint32_t width, uint32_t height,
                                           std::string title) {

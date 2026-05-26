@@ -36,7 +36,7 @@ set(AGT_SOURCES
 
     src/wl/wl.cpp
     src/wl/window.cpp
-    # src/wl/input.cpp
+    src/wl/input.cpp
 
     src/x11/x11.cpp
 

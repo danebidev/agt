@@ -7,12 +7,16 @@
 #include <xdg-shell-client-protocol.h>
 
 #include <memory>
+#include <unordered_map>
 
 namespace agt::wl {
+
+struct InputManager;
 
 struct Backend : public backend::Backend {
 public:
     Backend(utils::EventLoop& el);
+    ~Backend();
 
     // void push_input(input::InputEvent event) override { events.push(event); }
     // std::optional<input::InputEvent> pop_input() override;
@@ -25,9 +29,16 @@ public:
     backend::WindowPtr create_window(uint32_t width, uint32_t height,
                                     std::string title = "") override;
 
+    utils::EventLoop& event_loop() { return el; }
+
+    std::unordered_map<struct wl_surface*, struct Window*> windows;
+    std::unique_ptr<InputManager> input_manager;
+
 private:
     friend void wl_registry_global(void *data, wl_registry *registry, uint32_t name, 
                                    const char *interface, uint32_t version);
+
+    utils::EventLoop& el;
 
     // std::queue<input::InputEvent> events;
 

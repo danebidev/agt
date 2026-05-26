@@ -114,10 +114,13 @@ Window::Window(Backend& backend_, uint32_t width, uint32_t height)
         dwhbll::debug::panic("Failed to create xdg_toplevel");
     xdg_toplevel_add_listener(xdg_toplevel.get(), &xdg_toplevel_list, this);
 
+    backend.windows[wl_surface.get()] = this;
+
     wl_surface_commit(wl_surface.get());
 }
 
 Window::~Window() {
+    backend.windows.erase(wl_surface.get());
     if(frame_cb)
         wl_callback_destroy(frame_cb);
 }
