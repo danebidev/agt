@@ -212,7 +212,7 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
 
     EGLint ctx_attribs[] = {
         EGL_CONTEXT_MAJOR_VERSION, 4,
-        EGL_CONTEXT_MINOR_VERSION, 3,
+        EGL_CONTEXT_MINOR_VERSION, 4,
         EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
 #ifndef NDEBUG
         EGL_CONTEXT_OPENGL_DEBUG, EGL_TRUE,
@@ -261,11 +261,13 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
 #endif
 
     shader = std::make_unique<Shader>(gl::shapesVertSource, gl::shapesFragSource);
+    atlas = std::make_unique<TextureAtlas>(2048, 2048);
 }
 
 Renderer::~Renderer() {
     glUseProgram(0);
     shader.reset();
+    atlas.reset();
     eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     eglDestroyContext(egl_display, egl_context);
     eglTerminate(egl_display);
@@ -273,6 +275,38 @@ Renderer::~Renderer() {
 
 void Renderer::make_current(EGLSurface surface) {
     eglMakeCurrent(egl_display, surface, surface, egl_context);
+}
+
+draw::TextureHandle Renderer::create_texture(uint32_t w, uint32_t h, const void* data) {
+    GLuint id = 0;
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    return { id, {0.0f, 0.0f}, {1.0f, 1.0f} };
+}
+
+draw::TextureHandle Renderer::create_atlas_texture(uint32_t w, uint32_t h, const void* data) {
+    auto handle = atlas->add_texture(w, h, data);
+    if (handle.is_valid())
+        return handle;
+
+    // TODO: Maybe find a better way? idk
+    warn("Atlas full, fallback to atlas");
+    return create_texture(w, h, data);
+}
+
+void Renderer::delete_texture(draw::TextureHandle handle) {
+    // atlas textures will get deleted with the atlas
+    if (handle.id != 0 && handle.id != draw::NO_TEXTURE_ID && handle.id != atlas->get_gl_id())
+        glDeleteTextures(1, &handle.id);
 }
 
 } // namespace agt::gl

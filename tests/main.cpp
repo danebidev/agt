@@ -97,7 +97,7 @@ struct Application {
 
                         HBox {
                             Label("Grow").grow_x().background(0.2, 0.2, 0.5).padding(8),
-                            Label("Fixed 80").width(80).background(0.5, 0.2, 0.5).padding(8),
+                            Label("Fixed 100").width(100).background(0.5, 0.2, 0.5).padding(8),
                             Label("Fit").fit_x().background(0.2, 0.5, 0.5).padding(8),
                         }.grow_x().gap(10).padding(8).background(0.1, 0.1, 0.1)
                     }.grow_x().gap(10).padding(10).background(0.12, 0.12, 0.12),
@@ -190,7 +190,8 @@ int main(int argc, char** argv) {
                    [&application](uint32_t dt) { application.update(dt); },
                    {0.1, 0.1, 0.1},
                    {window->state.width, window->state.height},
-                   fonts);
+                   fonts,
+                   gl_renderer);
     agt::gl::Window gl_window(gl_renderer, window.get(), ui_root);
 
     window->show();

@@ -73,7 +73,7 @@ public:
 
     const FontMetrics& get_metrics(uint32_t font_id, uint32_t size);
     Character& get_glyph(uint32_t font_id, uint32_t size, uint32_t codepoint);
-    int32_t get_glyph_texture(draw::DrawCtx& ctx, uint32_t font_id, uint32_t size, uint32_t codepoint);
+    draw::TextureHandle get_glyph_texture(backend::Renderer& renderer, uint32_t font_id, uint32_t size, uint32_t codepoint);
 };
 
 }

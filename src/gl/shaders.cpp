@@ -2,7 +2,7 @@
 
 #include <dwhbll/console/Logging.h>
 #include <dwhbll/console/debug.hpp>
-#include <glbinding/gl43/gl.h>
+#include <glbinding/gl/gl.h>
 
 using namespace gl;
 
@@ -77,15 +77,20 @@ void Shader::use() const {
     glUseProgram(shader_prog);
 }
 
-void Shader::setmat4(const std::string& name, glm::mat4 mat) {
+int Shader::get_uniform_loc(const std::string& name) {
+    auto it = uniform_locs.find(name);
+    if(it != uniform_locs.end())
+        return it->second;
+
     int loc = glGetUniformLocation(shader_prog, name.c_str());
     ASSERT(loc != -1);
+    uniform_locs[name] = loc;
+    return loc;
+}
+
+void Shader::setmat4(const std::string& name, glm::mat4 mat) {
+    int loc = get_uniform_loc(name);
     glUniformMatrix4fv(loc, 1, GL_FALSE, &mat[0][0]);
-    auto err = glGetError();
-    if(err != GL_NO_ERROR) {
-        dwhbll::debug::panic("Failed to set projection matrix for shader: {}",
-                             static_cast<int>(err));
-    }
 }
 
 }

@@ -43,6 +43,7 @@ set(AGT_SOURCES
     src/gl/gl.cpp
     src/gl/shaders.cpp
     src/gl/window.cpp
+    src/gl/atlas.cpp
 
     src/ui/ui.cpp
     src/ui/draw.cpp

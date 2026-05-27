@@ -1,14 +1,19 @@
 #pragma once
-#include "agt/ui/draw.hpp"
+
+#include <agt/ui/draw.hpp>
+#include <string>
 
 template<class... Ts>
 struct overloads : Ts... { using Ts::operator()...; };
+
+namespace agt::backend { class Renderer; }
 
 namespace agt::ui {
 
 struct Data {
     draw::DrawCtx& draw_ctx;
     struct FontManager& fonts;
+    backend::Renderer& renderer;
 };
 
 struct ElementSlice {

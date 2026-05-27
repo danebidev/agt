@@ -1,6 +1,6 @@
 #pragma once
 
-#include "agt/ui/layout_context.hpp"
+#include <agt/ui/layout_context.hpp>
 #include <agt/input/input.hpp>
 #include <agt/ui/draw.hpp>
 #include <agt/utils.hpp>
@@ -28,10 +28,10 @@ struct UIRoot {
     size_t focused_element_id = 0;
     size_t hovered_element_id = 0;
 
-    UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, FontManager& fonts) :
+    UIRoot(LayoutGenerator generator, UpdateCallback callback, glm::vec3 bg, Size s_, FontManager& fonts, backend::Renderer& renderer) :
         generator(generator),
         callback(callback),
-        data(draw_ctx, fonts),
+        data(draw_ctx, fonts, renderer),
         draw_ctx(s_),
         layout_ctx(LayoutContext(bg, s_)) {}
 

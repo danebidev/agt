@@ -1,7 +1,8 @@
 #include <agt/ui/text.hpp>
+#include <agt/backend/renderer.hpp>
 
 #include <glm/vec2.hpp>
-#include <glbinding/gl43/gl.h>
+#include <glbinding/gl/gl.h>
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
 #include <fontconfig/fontconfig.h>
@@ -119,36 +120,30 @@ Character& FontManager::get_glyph(uint32_t font_id, uint32_t size, uint32_t code
     return glyph_cache.emplace(key, Character(face, codepoint)).first->second;
 }
 
-int32_t FontManager::get_glyph_texture(draw::DrawCtx& ctx, uint32_t font_id, uint32_t size, uint32_t codepoint) {
+draw::TextureHandle FontManager::get_glyph_texture(backend::Renderer& renderer, uint32_t font_id, uint32_t size, uint32_t codepoint) {
+    GlyphKey key = { font_id, size, codepoint };
+
+    static std::map<GlyphKey, draw::TextureHandle> handle_cache;
+    auto it = handle_cache.find(key);
+    if (it != handle_cache.end())
+        return it->second;
+
     Character& ch = get_glyph(font_id, size, codepoint);
 
-    for (int i = 0; i < ctx.textures.size(); ++i) {
-        if (ctx.textures[i].src_buf == ch.pixels.data() && 
-            ctx.textures[i].sz.width == ch.sz.width &&
-            ctx.textures[i].sz.height == ch.sz.height) {
-            return i;
-        }
-    }
-
-    draw::Texture t;
-    t.id = 0;
-    t.sz = ch.sz;
-    t.src_buf = ch.pixels.data();
-    t.status = draw::Texture::Status::CREATE;
-
-    size_t pixel_count = t.sz.width * t.sz.height;
-    t.buf.resize(pixel_count * 4);
+    size_t pixel_count = ch.sz.width * ch.sz.height;
+    std::vector<uint8_t> rgba_buf(pixel_count * 4);
     for (size_t i = 0; i < pixel_count; ++i) {
         uint8_t a = ch.pixels[i];
         size_t out = i * 4;
-        t.buf[out + 0] = 255;
-        t.buf[out + 1] = 255;
-        t.buf[out + 2] = 255;
-        t.buf[out + 3] = a;
+        rgba_buf[out + 0] = 255;
+        rgba_buf[out + 1] = 255;
+        rgba_buf[out + 2] = 255;
+        rgba_buf[out + 3] = a;
     }
 
-    ctx.textures.push_back(std::move(t));
-    return ctx.textures.size() - 1;
+    auto handle = renderer.create_atlas_texture(ch.sz.width, ch.sz.height, rgba_buf.data());
+    handle_cache[key] = handle;
+    return handle;
 }
 
 }

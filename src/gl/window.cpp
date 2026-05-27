@@ -2,48 +2,14 @@
 
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
-#include <glbinding/gl43/gl.h>
+#include <glbinding/gl/gl.h>
+#include <cstring>
 
 using namespace agt::draw;
 using namespace dwhbll::console;
 using namespace gl;
 
 namespace agt::gl {
-
-void update_texture(Texture& tex) {
-    ASSERT(tex.status != Texture::Status::OK);
-    TRACE_FUNC();
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    switch(tex.status) {
-        case Texture::Status::CREATE: {
-            GLuint id = 0;
-            glGenTextures(1, &id);
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, id);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tex.sz.width, tex.sz.height, 
-                         0, GL_RGBA, GL_UNSIGNED_BYTE, tex.buf.data());
-
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            tex.status = Texture::Status::OK;
-            tex.id = id;
-            break;
-        }
-        case Texture::Status::UPDATE: {
-            // TODO
-            break;
-        }
-        case Texture::Status::DELETE: {
-            glDeleteTextures(1, &tex.id);
-            break;
-        }
-        case Texture::Status::OK:
-            dwhbll::debug::unreachable();
-    }
-}
 
 void Window::frame(uint32_t diff) {
     if(!init_done) {
@@ -61,8 +27,17 @@ void Window::frame(uint32_t diff) {
         glGenVertexArrays(1, &vao);
         glBindVertexArray(vao);
 
+        vbo_size = 1024 * 1024; // 1MB
+        ebo_size = 256 * 1024;  // 256KB
+
         glGenBuffers(1, &vbo);
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferStorage(GL_ARRAY_BUFFER, vbo_size, nullptr, GL_MAP_WRITE_BIT
+                                    | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+        mapped_vertices = (Vertex*)glMapBufferRange(GL_ARRAY_BUFFER, 0, vbo_size,
+                                                     GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
+                                                        | GL_MAP_COHERENT_BIT);
+
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex), (void*)0);
         glEnableVertexAttribArray(0);
 
@@ -80,6 +55,11 @@ void Window::frame(uint32_t diff) {
 
         glGenBuffers(1, &ebo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBufferStorage(GL_ELEMENT_ARRAY_BUFFER, ebo_size, nullptr,
+                        GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+        mapped_indices = (uint16_t*)glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, 0, ebo_size,
+                                                       GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
+                                                        | GL_MAP_COHERENT_BIT);
 
         glBindVertexArray(0);
         init_done = true;
@@ -94,50 +74,54 @@ void Window::frame(uint32_t diff) {
     ui_root.update(diff);
     ui_root.compute_layout();
     const DrawCtx& draw_ctx = ui_root.draw();
-    // if(!draw_ctx.ctx_changed)
-    //     return;
-    // TRACE_FUNC("drawing ui frame");
 
-    // TODO: use glBufferSubData when possible
-    glBufferData(GL_ARRAY_BUFFER, draw_ctx.vertices.size() * sizeof(Vertex),
-                 draw_ctx.vertices.data(), GL_DYNAMIC_DRAW);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, draw_ctx.indices.size() * sizeof(uint16_t),
-                 draw_ctx.indices.data(), GL_DYNAMIC_DRAW);
+    // TODO: buffer resizing
+    ASSERT(draw_ctx.vertices.size() * sizeof(Vertex) <= vbo_size);
+    ASSERT(draw_ctx.indices.size() * sizeof(uint16_t) <= ebo_size);
 
-    for(auto& tex : draw_ctx.textures) {
-        if(tex.status != Texture::Status::OK)
-            update_texture(tex);
+    // TODO: Ideally we'd update only the sections that we need
+    std::memcpy(mapped_vertices, draw_ctx.vertices.data(), draw_ctx.vertices.size() * sizeof(Vertex));
+    std::memcpy(mapped_indices, draw_ctx.indices.data(), draw_ctx.indices.size() * sizeof(uint16_t));
+
+    if(last_proj != draw_ctx.proj) {
+        renderer.shader->use();
+        renderer.shader->setmat4("proj", draw_ctx.proj);
+        last_proj = draw_ctx.proj;
     }
-
-    renderer.shader->use();
-    // TODO: only update if it changed
-    renderer.shader->setmat4("proj", draw_ctx.proj);
 
     glClearColor(draw_ctx.clear_color.r, draw_ctx.clear_color.g,
                  draw_ctx.clear_color.b, 1.0f);
     glClearDepth(1.0);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+    uint32_t last_tex = NO_TEXTURE_ID;
+
     for(auto cmd : draw_ctx.cmds) {
         switch(cmd.type) {
         case CmdType::TRIANGLE:
-            // TRACE_FUNC("drawing triangle");
-            if(cmd.texture != -1) {
+            if(cmd.texture_id != NO_TEXTURE_ID && cmd.texture_id != last_tex) {
                 glActiveTexture(GL_TEXTURE0);
-                glBindTexture(GL_TEXTURE_2D, draw_ctx.textures[cmd.texture].id);
+                glBindTexture(GL_TEXTURE_2D, cmd.texture_id);
+                last_tex = cmd.texture_id;
+            } else if (cmd.texture_id == NO_TEXTURE_ID && last_tex != NO_TEXTURE_ID) {
+                glBindTexture(GL_TEXTURE_2D, 0);
+                last_tex = NO_TEXTURE_ID;
             }
+
             glDrawElements(GL_TRIANGLES, cmd.count, GL_UNSIGNED_SHORT,
                            (void*) (cmd.first_index * sizeof(uint16_t)));
             break;
         case CmdType::LINE:
-            // TRACE_FUNC("drawing lines");
+            if (last_tex != NO_TEXTURE_ID) {
+                glBindTexture(GL_TEXTURE_2D, 0);
+                last_tex = NO_TEXTURE_ID;
+            }
             glDrawElements(GL_LINES, cmd.count, GL_UNSIGNED_SHORT,
                            (void*) (cmd.first_index * sizeof(uint16_t)));
             break;
         }
     }
 
-    draw_ctx.finish_frame();
     eglSwapBuffers(renderer.display(), egl_surface);
 }
 

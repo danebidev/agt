@@ -72,7 +72,7 @@ void Element::draw_text(Data& data, const TextData payload) const {
             const uint32_t codepoint = get_codepoint(payload.content, idx);
             const auto character = data.fonts.get_glyph(payload.config.font_id, payload.config.font_size,
                     codepoint);
-            const int32_t index = data.fonts.get_glyph_texture(data.draw_ctx, payload.config.font_id,
+            const auto handle = data.fonts.get_glyph_texture(data.renderer, payload.config.font_id,
                                                                payload.config.font_size, codepoint);
 
             data.draw_ctx.add_rect_fill(
@@ -80,7 +80,7 @@ void Element::draw_text(Data& data, const TextData payload) const {
                   std::round(rounded_y - character.bearing.y), text_z },
                 character.sz,
                 {1, 1, 1},
-                index
+                handle
             );
             line_cursor.x += character.advance >> 6;
             ++idx;

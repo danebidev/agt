@@ -3,11 +3,9 @@
 #include <dwhbll/console/debug.hpp>
 #include <dwhbll/console/Logging.h>
 
-#include <algorithm>
 #include <glm/matrix.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include <glbinding/gl43/gl.h>
 
 namespace agt::draw {
 
@@ -27,16 +25,8 @@ std::vector<size_t> DrawCtx::add_vertices(const std::vector<Vertex>& v) {
     return pos;
 }
 
-DrawCtx::DrawCtx(glm::vec2 size_)
-    : ctx_changed(true) {
+DrawCtx::DrawCtx(glm::vec2 size_) {
     update_size(size_);
-}
-
-void DrawCtx::finish_frame() const {
-    textures.erase(std::remove_if(textures.begin(), textures.end(), [](Texture& tex) {
-        return tex.status == Texture::Status::DELETE;
-    }), textures.end());
-    ctx_changed = false;
 }
 
 void DrawCtx::update_size(glm::vec2 size_) {
@@ -44,7 +34,6 @@ void DrawCtx::update_size(glm::vec2 size_) {
         return;
     size = size_;
     proj = glm::ortho(0.0f, size.x, size.y, 0.0f, -100.0f, 100.0f);
-    ctx_changed = true;
 }
 
 void DrawCtx::set_clear_color(glm::vec3 color) {
@@ -59,19 +48,19 @@ void DrawCtx::add_line(const Vertex &v1, const Vertex &v2) {
     indices.push_back(base);
     indices.push_back(base + 1);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::LINE && cmds.back().texture == -1) {
+    if (!cmds.empty() && cmds.back().type == CmdType::LINE && cmds.back().texture_id == NO_TEXTURE_ID) {
         cmds.back().count += 2;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::LINE,
             .count = 2,
             .first_index = indices.size() - 2,
-            .texture = -1
+            .texture_id = NO_TEXTURE_ID
         });
     }
 }
 
-void DrawCtx::add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3, int32_t tex) {
+void DrawCtx::add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3, TextureHandle tex) {
     uint16_t base = static_cast<uint16_t>(vertices.size());
     vertices.push_back(v1);
     vertices.push_back(v2);
@@ -81,14 +70,14 @@ void DrawCtx::add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3,
     indices.push_back(base + 1);
     indices.push_back(base + 2);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture == tex) {
+    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture_id == tex.id) {
         cmds.back().count += 3;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::TRIANGLE,
             .count = 3,
             .first_index = indices.size() - 3,
-            .texture = tex
+            .texture_id = tex.id
         });
     }
 }
@@ -110,15 +99,15 @@ void DrawCtx::add_rect(glm::vec3 pos, glm::vec2 size, glm::vec3 color) {
     add_line(v3, v0);
 }
 
-void DrawCtx::add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, int32_t tex) {
+void DrawCtx::add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, TextureHandle tex) {
     uint16_t base = static_cast<uint16_t>(vertices.size());
 
-    float texWeight = tex == -1 ? 0.0f : 1.0f;
+    float texWeight = tex.is_valid() ? 1.0f : 0.0f;
 
-    vertices.push_back(Vertex { { pos.x, pos.y, pos.z }, color, { 0, 0 }, texWeight });
-    vertices.push_back(Vertex { { pos.x + size.x, pos.y, pos.z }, color, { 1, 0 }, texWeight });
-    vertices.push_back(Vertex { { pos.x + size.x, pos.y + size.y, pos.z }, color, { 1, 1 }, texWeight });
-    vertices.push_back(Vertex { { pos.x, pos.y + size.y, pos.z }, color, { 0, 1 }, texWeight });
+    vertices.push_back(Vertex { { pos.x, pos.y, pos.z }, color, { tex.uv0.x, tex.uv0.y }, texWeight });
+    vertices.push_back(Vertex { { pos.x + size.x, pos.y, pos.z }, color, { tex.uv1.x, tex.uv0.y }, texWeight });
+    vertices.push_back(Vertex { { pos.x + size.x, pos.y + size.y, pos.z }, color, { tex.uv1.x, tex.uv1.y }, texWeight });
+    vertices.push_back(Vertex { { pos.x, pos.y + size.y, pos.z }, color, { tex.uv0.x, tex.uv1.y }, texWeight });
 
     indices.push_back(base);
     indices.push_back(base + 1);
@@ -127,14 +116,14 @@ void DrawCtx::add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, int3
     indices.push_back(base + 3);
     indices.push_back(base);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture == tex) {
+    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture_id == tex.id) {
         cmds.back().count += 6;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::TRIANGLE,
             .count = 6,
             .first_index = indices.size() - 6,
-            .texture = tex
+            .texture_id = tex.id
         });
     }
 }
