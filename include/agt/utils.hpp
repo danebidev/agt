@@ -45,6 +45,14 @@ struct rect {
     }
 };
 
+// TODO: find a better name for this :xdd:
+struct lil_rect {
+    int x, y, w, h;
 
+    bool operator==(const lil_rect& other) const {
+        return x == other.x && y == other.y && w == other.w && h == other.h;
+    }
+    bool operator!=(const lil_rect& other) const { return !(*this == other); }
+};
 
 }

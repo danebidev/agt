@@ -27,6 +27,7 @@ std::vector<size_t> DrawCtx::add_vertices(const std::vector<Vertex>& v) {
 
 DrawCtx::DrawCtx(glm::vec2 size_) {
     update_size(size_);
+    scissor_stack.push_back({0, 0, (int)size.x, (int)size.y});
 }
 
 void DrawCtx::update_size(glm::vec2 size_) {
@@ -34,10 +35,36 @@ void DrawCtx::update_size(glm::vec2 size_) {
         return;
     size = size_;
     proj = glm::ortho(0.0f, size.x, size.y, 0.0f, -100.0f, 100.0f);
+    if (!scissor_stack.empty()) {
+        scissor_stack[0] = {0, 0, (int)size.x, (int)size.y};
+    }
 }
 
 void DrawCtx::set_clear_color(glm::vec3 color) {
     clear_color = color;
+}
+
+void DrawCtx::push_scissor(lil_rect rect) {
+    lil_rect current = get_current_scissor();
+
+    int x1 = std::max(current.x, rect.x);
+    int y1 = std::max(current.y, rect.y);
+    int x2 = std::min(current.x + current.w, rect.x + rect.w);
+    int y2 = std::min(current.y + current.h, rect.y + rect.h);
+
+    int w = std::max(0, x2 - x1);
+    int h = std::max(0, y2 - y1);
+
+    scissor_stack.push_back({x1, y1, w, h});
+}
+
+void DrawCtx::pop_scissor() {
+    ASSERT(scissor_stack.size() > 1);
+    scissor_stack.pop_back();
+}
+
+lil_rect DrawCtx::get_current_scissor() const {
+    return scissor_stack.back();
 }
 
 void DrawCtx::add_line(const Vertex &v1, const Vertex &v2) {
@@ -48,14 +75,19 @@ void DrawCtx::add_line(const Vertex &v1, const Vertex &v2) {
     indices.push_back(base);
     indices.push_back(base + 1);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::LINE && cmds.back().texture_id == NO_TEXTURE_ID) {
+    lil_rect current_scissor = get_current_scissor();
+
+    if (!cmds.empty() && cmds.back().type == CmdType::LINE &&
+        cmds.back().texture_id == NO_TEXTURE_ID &&
+        cmds.back().scissor == current_scissor) {
         cmds.back().count += 2;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::LINE,
             .count = 2,
             .first_index = indices.size() - 2,
-            .texture_id = NO_TEXTURE_ID
+            .texture_id = NO_TEXTURE_ID,
+            .scissor = current_scissor
         });
     }
 }
@@ -70,14 +102,19 @@ void DrawCtx::add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3,
     indices.push_back(base + 1);
     indices.push_back(base + 2);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture_id == tex.id) {
+    lil_rect current_scissor = get_current_scissor();
+
+    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE &&
+        cmds.back().texture_id == tex.id &&
+        cmds.back().scissor == current_scissor) {
         cmds.back().count += 3;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::TRIANGLE,
             .count = 3,
             .first_index = indices.size() - 3,
-            .texture_id = tex.id
+            .texture_id = tex.id,
+            .scissor = current_scissor
         });
     }
 }
@@ -116,14 +153,19 @@ void DrawCtx::add_rect_fill(glm::vec3 pos, glm::vec2 size, glm::vec3 color, Text
     indices.push_back(base + 3);
     indices.push_back(base);
 
-    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE && cmds.back().texture_id == tex.id) {
+    lil_rect current_scissor = get_current_scissor();
+
+    if (!cmds.empty() && cmds.back().type == CmdType::TRIANGLE &&
+        cmds.back().texture_id == tex.id &&
+        cmds.back().scissor == current_scissor) {
         cmds.back().count += 6;
     } else {
         cmds.push_back(DrawCmd {
             .type = CmdType::TRIANGLE,
             .count = 6,
             .first_index = indices.size() - 6,
-            .texture_id = tex.id
+            .texture_id = tex.id,
+            .scissor = current_scissor
         });
     }
 }

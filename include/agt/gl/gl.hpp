@@ -20,6 +20,9 @@ public:
     ~Renderer();
 
     void make_current(EGLSurface surface);
+    void set_proj(const glm::mat4& proj);
+    void set_viewport(const lil_rect& rect);
+    void set_scissor(const lil_rect& rect);
 
     EGLDisplay display() { return egl_display; };
     EGLConfig config() { return egl_config; };
@@ -36,6 +39,10 @@ private:
     EGLDisplay egl_display;
     EGLConfig egl_config;
     EGLContext egl_context;
+
+    glm::mat4 current_proj = {};
+    lil_rect current_viewport = {-1, -1, -1, -1};
+    lil_rect current_scissor = {-1, -1, -1, -1};
 
     std::unique_ptr<TextureAtlas> atlas;
 };
@@ -54,14 +61,13 @@ private:
     ::gl::GLuint vbo;
     ::gl::GLuint ebo;
 
-    glm::mat4 last_proj = {};
-
     draw::Vertex* mapped_vertices = nullptr;
     uint16_t* mapped_indices = nullptr;
     size_t vbo_size = 0;
     size_t ebo_size = 0;
 
     void frame(uint32_t diff_time);
+    void init_buffers(size_t v_size, size_t i_size);
 
 public:
     Window(Renderer& rendering, backend::Window* window, ui::UIRoot& ui_root);

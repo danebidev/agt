@@ -88,20 +88,21 @@ void LayoutContext::end_layout(FontManager& fonts) {
 
 void LayoutContext::draw(Data& data) {
     for (const auto root_index : root_indices) {
-        // Rust's VecDeque when.
-        size_t draw_idx = 0;
-        queue.push_back(root_index);
-
-        while (draw_idx < queue.size()) {
-            const Element& element = element_list[queue[draw_idx]];
-            element.draw(data);
-            extend_queue(element.children_slice);
-
-            draw_idx++;
-        }
-
-        queue.clear();
+        draw_element(data, element_list[root_index]);
     }
+}
+
+void LayoutContext::draw_element(Data& data, const Element& element) {
+    bool clip = element.clip;
+    if (clip)
+        data.draw_ctx.push_scissor({(int)element.x, (int)element.y, (int)element.width, (int)element.height});
+    element.draw(data);
+
+    for (size_t i = 0; i < element.children_slice.length; ++i)
+        draw_element(data, element_list[element.children_slice.offset + i]);
+
+    if (clip)
+        data.draw_ctx.pop_scissor();
 }
 
 Element* LayoutContext::find_element_at(float x, float y) {
@@ -155,6 +156,7 @@ void LayoutContext::open_element(const ElementConfig config) {
         .padding = config.padding,
         .gap = config.gap,        
         .background = config.background ? config.background : (stack.empty() ? std::nullopt : stack.top().background),
+        .clip = config.clip,
         .data = config.data,
         .children_slice = {
             .length = 0

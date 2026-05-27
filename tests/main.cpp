@@ -142,6 +142,20 @@ struct Application {
                         VBox {
                             Label("Keyboard Input").font_size(def_size),
                             input_field
+                        }.grow_x().gap(4),
+
+                        VBox {
+                            Label("Clipping Test").font_size(header_size).padding(4),
+                            VBox {
+                                Label("Clipped Content")
+                                    .width(200).height(200)
+                                    .background(0.8, 0.2, 0.2)
+                                    .padding(40)
+                                    .font_size(def_size)
+                            }
+                            .width(100).height(100)
+                            .background(0.2, 0.2, 0.2)
+                            .clip(true)
                         }.grow_x().gap(4)
 
                     }.grow_x().gap(10).padding(10).background(0.12, 0.12, 0.12)

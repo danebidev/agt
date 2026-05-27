@@ -20,6 +20,7 @@ struct WidgetState {
     float gap = 0;
     Alignment align_x = Alignment::BEGIN;
     Alignment align_y = Alignment::BEGIN;
+    bool clip = false;
 
     MouseCallback on_mouse_down = nullptr;
     MouseCallback on_mouse_up = nullptr;
@@ -44,6 +45,7 @@ protected:
         cfg.gap = gap;
         cfg.align_x = align_x;
         cfg.align_y = align_y;
+        cfg.clip = clip;
         cfg.on_mouse_down = on_mouse_down;
         cfg.on_mouse_up = on_mouse_up;
         cfg.on_mouse_move = on_mouse_move;
@@ -111,6 +113,9 @@ public:
     Self&& align_x(this Self&& self, Alignment a) { self.state->align_x = a; return std::forward<Self>(self); }
     template <typename Self>
     Self&& align_y(this Self&& self, Alignment a) { self.state->align_y = a; return std::forward<Self>(self); }
+
+    template <typename Self>
+    Self&& clip(this Self&& self, bool c = true) { self.state->clip = c; return std::forward<Self>(self); }
 
     template <typename Self>
     Self&& on_mouse_down(this Self&& self, MouseCallback cb) { self.state->on_mouse_down = std::move(cb); return std::forward<Self>(self); }

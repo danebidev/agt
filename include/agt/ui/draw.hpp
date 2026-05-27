@@ -52,6 +52,8 @@ struct DrawCmd {
 
     // Backend-specific texture ID. NO_TEXTURE_ID if no texture.
     uint32_t texture_id;
+
+    lil_rect scissor;
 };
 
 /*
@@ -61,6 +63,8 @@ struct DrawCtx {
 private:
     size_t add_vertex(Vertex& v);
     std::vector<size_t> add_vertices(const std::vector<Vertex>& v);
+
+    std::vector<lil_rect> scissor_stack;
 
 public:
     glm::vec2 size;
@@ -80,6 +84,10 @@ public:
     DrawCtx(glm::vec2 size);
 
     void set_clear_color(glm::vec3 color);
+
+    void push_scissor(lil_rect rect);
+    void pop_scissor();
+    lil_rect get_current_scissor() const;
 
     void add_line(const Vertex &v1, const Vertex &v2);
     void add_triangle(const Vertex &v1, const Vertex &v2, const Vertex &v3, TextureHandle tex = TextureHandle::invalid());

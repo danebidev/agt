@@ -67,6 +67,8 @@ class LayoutContext {
     void wrap_text(FontManager& fonts);
     void position();
 
+    void draw_element(Data& data, const Element& element);
+
     // Add the children idx to the queue
     void extend_queue(const ElementSlice& slice);
 };

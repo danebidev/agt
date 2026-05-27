@@ -2,7 +2,7 @@
 
 #include <glbinding/gl/gl.h>
 #include <glm/ext/matrix_float4x4.hpp>
-#include <map>
+#include <unordered_map>
 
 namespace agt::gl {
 
@@ -11,7 +11,7 @@ private:
     ::gl::GLuint shader_prog = 0;
 
     void release();
-    std::map<std::string, int> uniform_locs;
+    std::unordered_map<std::string, int> uniform_locs;
 
 public:
     Shader(std::string_view vertex_shader, std::string_view fragment_shader);

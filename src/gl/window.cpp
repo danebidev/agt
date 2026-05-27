@@ -11,6 +11,47 @@ using namespace gl;
 
 namespace agt::gl {
 
+void Window::init_buffers(size_t v_size, size_t i_size) {
+    if (vbo != 0)
+        glDeleteBuffers(1, &vbo);
+    if (ebo != 0)
+        glDeleteBuffers(1, &ebo);
+
+    vbo_size = v_size;
+    ebo_size = i_size;
+
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferStorage(GL_ARRAY_BUFFER, vbo_size, nullptr, GL_MAP_WRITE_BIT
+                                | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+    mapped_vertices = (Vertex*)glMapBufferRange(GL_ARRAY_BUFFER, 0, vbo_size,
+                                                 GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
+                                                    | GL_MAP_COHERENT_BIT);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex), (void*)0);
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                          (void*) sizeof(glm::vec3));
+    glEnableVertexAttribArray(1);
+
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                          (void*) (2*sizeof(glm::vec3)));
+    glEnableVertexAttribArray(2);
+
+    glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
+                          (void*) (2*sizeof(glm::vec3) + sizeof(glm::vec2)));
+    glEnableVertexAttribArray(3);
+
+    glGenBuffers(1, &ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferStorage(GL_ELEMENT_ARRAY_BUFFER, ebo_size, nullptr,
+                    GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
+    mapped_indices = (uint16_t*)glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, 0, ebo_size,
+                                                   GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
+                                                    | GL_MAP_COHERENT_BIT);
+}
+
 void Window::frame(uint32_t diff) {
     if(!init_done) {
         if(!backend_window->is_ready())
@@ -27,39 +68,7 @@ void Window::frame(uint32_t diff) {
         glGenVertexArrays(1, &vao);
         glBindVertexArray(vao);
 
-        vbo_size = 1024 * 1024; // 1MB
-        ebo_size = 256 * 1024;  // 256KB
-
-        glGenBuffers(1, &vbo);
-        glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glBufferStorage(GL_ARRAY_BUFFER, vbo_size, nullptr, GL_MAP_WRITE_BIT
-                                    | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
-        mapped_vertices = (Vertex*)glMapBufferRange(GL_ARRAY_BUFFER, 0, vbo_size,
-                                                     GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
-                                                        | GL_MAP_COHERENT_BIT);
-
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex), (void*)0);
-        glEnableVertexAttribArray(0);
-
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) sizeof(glm::vec3));
-        glEnableVertexAttribArray(1);
-
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) (2*sizeof(glm::vec3)));
-        glEnableVertexAttribArray(2);
-
-        glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(draw::Vertex),
-                              (void*) (2*sizeof(glm::vec3) + sizeof(glm::vec2)));
-        glEnableVertexAttribArray(3);
-
-        glGenBuffers(1, &ebo);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-        glBufferStorage(GL_ELEMENT_ARRAY_BUFFER, ebo_size, nullptr,
-                        GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT);
-        mapped_indices = (uint16_t*)glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, 0, ebo_size,
-                                                       GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT
-                                                        | GL_MAP_COHERENT_BIT);
+        init_buffers(1024 * 1024, 256 * 1024);
 
         glBindVertexArray(0);
         init_done = true;
@@ -68,26 +77,37 @@ void Window::frame(uint32_t diff) {
     make_current();
 
     ui_root.set_size(backend_window->state.width, backend_window->state.height);
-    glViewport(0, 0, backend_window->state.width, backend_window->state.height);
+    renderer.set_viewport(0, 0, backend_window->state.width, backend_window->state.height);
     glBindVertexArray(vao);
 
     ui_root.update(diff);
     ui_root.compute_layout();
     const DrawCtx& draw_ctx = ui_root.draw();
 
-    // TODO: buffer resizing
-    ASSERT(draw_ctx.vertices.size() * sizeof(Vertex) <= vbo_size);
-    ASSERT(draw_ctx.indices.size() * sizeof(uint16_t) <= ebo_size);
+    bool resized = false;
+    size_t new_vbo_size = vbo_size;
+    size_t new_ebo_size = ebo_size;
+
+    while (draw_ctx.vertices.size() * sizeof(Vertex) > new_vbo_size) {
+        new_vbo_size *= 2;
+        resized = true;
+    }
+
+    while (draw_ctx.indices.size() * sizeof(uint16_t) > new_ebo_size) {
+        new_ebo_size *= 2;
+        resized = true;
+    }
+
+    if (resized) {
+        trace("Resizing GL buffers: VBO {} -> {}, EBO {} -> {}", vbo_size, new_vbo_size, ebo_size, new_ebo_size);
+        init_buffers(new_vbo_size, new_ebo_size);
+    }
 
     // TODO: Ideally we'd update only the sections that we need
     std::memcpy(mapped_vertices, draw_ctx.vertices.data(), draw_ctx.vertices.size() * sizeof(Vertex));
     std::memcpy(mapped_indices, draw_ctx.indices.data(), draw_ctx.indices.size() * sizeof(uint16_t));
 
-    if(last_proj != draw_ctx.proj) {
-        renderer.shader->use();
-        renderer.shader->setmat4("proj", draw_ctx.proj);
-        last_proj = draw_ctx.proj;
-    }
+    renderer.set_proj(draw_ctx.proj);
 
     glClearColor(draw_ctx.clear_color.r, draw_ctx.clear_color.g,
                  draw_ctx.clear_color.b, 1.0f);
@@ -95,12 +115,13 @@ void Window::frame(uint32_t diff) {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     uint32_t last_tex = NO_TEXTURE_ID;
+    glActiveTexture(GL_TEXTURE0);
 
     for(auto cmd : draw_ctx.cmds) {
+        renderer.set_scissor(cmd.scissor);
         switch(cmd.type) {
         case CmdType::TRIANGLE:
             if(cmd.texture_id != NO_TEXTURE_ID && cmd.texture_id != last_tex) {
-                glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, cmd.texture_id);
                 last_tex = cmd.texture_id;
             } else if (cmd.texture_id == NO_TEXTURE_ID && last_tex != NO_TEXTURE_ID) {

@@ -40,7 +40,6 @@ draw::TextureHandle TextureAtlas::add_texture(uint32_t w, uint32_t h, const void
     rect rect = { current_x, current_y, 0, w, h };
 
     glBindTexture(GL_TEXTURE_2D, tex_id);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexSubImage2D(GL_TEXTURE_2D, 0, rect.x, rect.y, rect.w, rect.h, GL_RGBA,
                     GL_UNSIGNED_BYTE, data);
 

@@ -194,6 +194,7 @@ struct ElementConfig {
     Padding padding = {0, 0, 0, 0};
     float gap = 0;
     std::optional<Color> background = std::nullopt;
+    bool clip = false;
     ElementData data = {};
 
     bool grabs_keyboard = false;
@@ -224,6 +225,7 @@ struct Element {
     Padding padding = {0, 0, 0, 0};
     float gap = 0;
     std::optional<Color> background = std::nullopt;
+    bool clip = false;
     ElementData data;
     ElementSlice children_slice;
 

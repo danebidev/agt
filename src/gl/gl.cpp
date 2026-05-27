@@ -254,6 +254,7 @@ Renderer::Renderer(backend::Backend& backend_, utils::EventLoop& el)
     ::gl::glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     ::gl::glEnable(GL_DEPTH_TEST);
     ::gl::glDepthFunc(GL_LEQUAL);
+    ::gl::glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
 #ifndef NDEBUG
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
@@ -277,11 +278,38 @@ void Renderer::make_current(EGLSurface surface) {
     eglMakeCurrent(egl_display, surface, surface, egl_context);
 }
 
+void Renderer::set_proj(const glm::mat4& proj) {
+    if (current_proj != proj) {
+        shader->use();
+        shader->setmat4("proj", proj);
+        current_proj = proj;
+    }
+}
+
+void Renderer::set_viewport(const lil_rect& rect) {
+    if(current_viewport != rect) {
+        glViewport(rect.x, rect.y, rect.w, rect.h);
+        current_viewport = { rect.x, rect.y, rect.w, rect.h };
+    }
+}
+
+void Renderer::set_scissor(const lil_rect& rect) {
+    if (current_scissor != rect) {
+        if (rect.x == 0 && rect.y == 0 && rect.w == current_viewport.w && rect.h == current_viewport.h)
+            glDisable(GL_SCISSOR_TEST);
+        else {
+            glEnable(GL_SCISSOR_TEST);
+            // gl has bottom-left origin, we have top-left
+            glScissor(rect.x, current_viewport.h - (rect.y + rect.h), rect.w, rect.h);
+        }
+        current_scissor = rect;
+    }
+}
+
 draw::TextureHandle Renderer::create_texture(uint32_t w, uint32_t h, const void* data) {
     GLuint id = 0;
     glGenTextures(1, &id);
     glBindTexture(GL_TEXTURE_2D, id);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 
