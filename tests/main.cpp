@@ -10,6 +10,7 @@
 #include <agt/widgets/widgets.hpp>
 #include <agt/widgets/label.hpp>
 #include <agt/widgets/box.hpp>
+#include <agt/widgets/button.hpp>
 
 #include <csignal>
 #include <dwhbll/console/Logging.h>
@@ -106,15 +107,12 @@ struct Application {
                         Label("Interactions").font_size(header_size).padding(4),
 
                         HBox {
-                            Label("Hover & Click")
+                            Button("New Button")
                                 .grow_x().padding(12)
                                 .background(0.3, 0.3, 0.3)
                                 .font_size(def_size)
-                                .on_hover([this](bool hovered) {
-                                    interaction.text(std::format("Interaction: hover ({})", hovered ? "Enter" : "Leave"));
-                                })
                                 .on_click([this](input::MouseButton b) {
-                                    interaction.text(std::format("Interaction: click (button {})", (int)b));
+                                    interaction.text(std::format("Interaction: button click (button {})", (int)b));
                                 }),
 
                             Label("Mouse Move")
