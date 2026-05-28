@@ -25,10 +25,6 @@ struct ButtonState : WidgetState {
         ctx.element(cfg, [&] {
             ElementConfig label_cfg;
             label_cfg.data = TextData(text, config);
-            label_cfg.align_x = Alignment::CENTER;
-            label_cfg.align_y = Alignment::CENTER;
-            label_cfg.width = ElementSize::grow();
-            label_cfg.height = ElementSize::grow();
 
             ctx.element(label_cfg);
         });
@@ -40,6 +36,8 @@ struct Button : public WidgetHandle<ButtonState> {
     Button(std::string text = "") : WidgetHandle(std::make_shared<ButtonState>()) {
         state->text = std::move(text);
         state->padding = {8, 16, 8, 16};
+        state->align_x = Alignment::BEGIN;
+        state->align_y = Alignment::CENTER;
         
         auto s = state;
         on_hover([s](bool h) { s->hovered = h; });
