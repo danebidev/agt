@@ -77,7 +77,7 @@ void Window::frame(uint32_t diff) {
     make_current();
 
     ui_root.set_size(backend_window->state.width, backend_window->state.height);
-    renderer.set_viewport(0, 0, backend_window->state.width, backend_window->state.height);
+    renderer.set_viewport({ 0, 0, (int)backend_window->state.width, (int)backend_window->state.height });
     glBindVertexArray(vao);
 
     ui_root.update(diff);
