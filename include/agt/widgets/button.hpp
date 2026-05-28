@@ -22,19 +22,16 @@ struct ButtonState : WidgetState {
             cfg.background = base_color;
         }
         
-        ctx.open_element(cfg);
+        ctx.element(cfg, [&] {
+            ElementConfig label_cfg;
+            label_cfg.data = TextData(text, config);
+            label_cfg.align_x = Alignment::CENTER;
+            label_cfg.align_y = Alignment::CENTER;
+            label_cfg.width = ElementSize::grow();
+            label_cfg.height = ElementSize::grow();
 
-        ElementConfig label_cfg;
-        label_cfg.data = TextData(text, config);
-        label_cfg.align_x = Alignment::CENTER;
-        label_cfg.align_y = Alignment::CENTER;
-        label_cfg.width = ElementSize::grow();
-        label_cfg.height = ElementSize::grow();
-        
-        ctx.open_element(label_cfg);
-        ctx.close_element();
-
-        ctx.close_element();
+            ctx.element(label_cfg);
+        });
     }
 };
 

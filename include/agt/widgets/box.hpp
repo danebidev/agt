@@ -11,11 +11,11 @@ struct BoxState : WidgetState {
     void generate_ui(LayoutContext& ctx) const override {
         ElementConfig cfg = get_base_config();
         cfg.direction = direction;
-        ctx.open_element(cfg);
-        for (const auto& child : children) {
-            child->generate_ui(ctx);
-        }
-        ctx.close_element();
+        ctx.element(cfg, [&] {
+            for (const auto& child : children) {
+                child->generate_ui(ctx);
+            }
+        });
     }
 };
 

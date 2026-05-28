@@ -54,6 +54,18 @@ class LayoutContext {
     void open_element(const ElementConfig config);
     void close_element();
 
+    template <typename F>
+    void element(const ElementConfig& config, F&& children) {
+        open_element(config);
+        children();
+        close_element();
+    }
+
+    void element(const ElementConfig& config) {
+        open_element(config);
+        close_element();
+    }
+
   private:
     void measure_text(FontManager& fonts);
     void fit_axis(Axis axis);

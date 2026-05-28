@@ -11,8 +11,7 @@ struct LabelState : WidgetState {
     void generate_ui(LayoutContext& ctx) const override {
         ElementConfig cfg = get_base_config();
         cfg.data = TextData(text, config);
-        ctx.open_element(cfg);
-        ctx.close_element();
+        ctx.element(cfg);
     }
 };
 
