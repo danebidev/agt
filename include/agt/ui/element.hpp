@@ -176,9 +176,6 @@ struct TextData {
 
     TextData(std::string content, TextConfig config = {}) : content(content), config(config) {}
 
-  private:
-    friend class LayoutContext;
-    friend class Element;
     std::vector<LineInfo> line_info = {};
 };
 
@@ -208,6 +205,59 @@ struct ElementConfig {
     HoverCallback on_hover = nullptr;
     ClickCallback on_click = nullptr;
 };
+
+inline bool operator==(const Padding& a, const Padding& b) {
+    return a.top == b.top && a.right == b.right && a.bottom == b.bottom && a.left == b.left;
+}
+
+inline bool operator==(const Clamp& a, const Clamp& b) {
+    return a.min == b.min && a.max == b.max;
+}
+
+inline bool operator==(const ClampPercent& a, const ClampPercent& b) {
+    return a.min == b.min && a.max == b.max && a.percent == b.percent;
+}
+
+inline bool operator==(const ElementSize::Fixed& a, const ElementSize::Fixed& b) { return a.value == b.value; }
+inline bool operator==(const ElementSize::Fit& a, const ElementSize::Fit& b) { return a.constraint.min == b.constraint.min && a.constraint.max == b.constraint.max; }
+inline bool operator==(const ElementSize::Grow& a, const ElementSize::Grow& b) { return a.constraint.min == b.constraint.min && a.constraint.max == b.constraint.max; }
+inline bool operator==(const ElementSize::Percent& a, const ElementSize::Percent& b) { return a.constraint.min == b.constraint.min && a.constraint.max == b.constraint.max && a.constraint.percent == b.constraint.percent; }
+
+inline bool operator==(const ElementSize& a, const ElementSize& b) {
+    return a.value == b.value;
+}
+
+inline bool operator==(const AttachConfig& a, const AttachConfig& b) {
+    return a.id == b.id && a.parent == b.parent && a.child == b.child;
+}
+
+inline bool operator==(const ElementPosition& a, const ElementPosition& b) {
+    if (a.type != b.type || a.z_index != b.z_index)
+        return false;
+    if (a.type == ElementPosition::ATTACH_PARENT)
+        return a.attach.id == b.attach.id && a.attach.parent == b.attach.parent && a.attach.child == b.attach.child;
+    else if (a.type == ElementPosition::ABSOLUTE)
+        return a.position.x == b.position.x && a.position.y == b.position.y;
+    return true;
+}
+
+inline bool operator==(const TextConfig& a, const TextConfig& b) {
+    return a.font_id == b.font_id && a.font_size == b.font_size && a.alignment == b.alignment;
+}
+
+inline bool operator==(const LineInfo& a, const LineInfo& b) {
+    return a.limit == b.limit && a.width == b.width;
+}
+
+inline bool operator==(const TextData& a, const TextData& b) {
+    return a.content == b.content && a.config == b.config && a.line_info == b.line_info;
+}
+
+inline bool operator==(const CustomData&, const CustomData&) { return false; }
+
+inline bool operator==(const ElementSlice& a, const ElementSlice& b) {
+    return a.offset == b.offset && a.length == b.length;
+}
 
 // Internal element data for layout/draw
 // maybe emit a smaller draw-only version?
@@ -243,6 +293,24 @@ struct Element {
     void draw(Data& data) const;
     void set_width(float width);
     void set_height(float height);
+
+    bool operator==(const Element& other) const {
+        return id == other.id &&
+               parent_id == other.parent_id &&
+               position == other.position &&
+               width_config == other.width_config &&
+               height_config == other.height_config &&
+               x == other.x && y == other.y &&
+               width == other.width && height == other.height &&
+               direction == other.direction &&
+               align_x == other.align_x && align_y == other.align_y &&
+               padding == other.padding &&
+               gap == other.gap &&
+               background == other.background &&
+               clip == other.clip &&
+               data == other.data &&
+               children_slice == other.children_slice;
+    }
 
   private:
     void draw_text(Data& data, const TextData payload) const;

@@ -36,7 +36,7 @@ struct UIRoot {
         layout_ctx(LayoutContext(bg, s_)) {}
 
     void update(uint32_t dt);
-    void compute_layout();
+    bool compute_layout();
     draw::DrawCtx& draw();
     void set_size(uint32_t width, uint32_t height);
     
@@ -48,7 +48,10 @@ struct UIRoot {
     void on_key_up(input::KeyEvent k);
     void on_text(const std::string& t);
 
+    bool is_dirty() const { return dirty; }
+
   private:
+    bool dirty = true;
     void bubble_event(size_t id, std::function<bool(Element&)> callback);
 };
 

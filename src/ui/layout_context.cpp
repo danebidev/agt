@@ -13,6 +13,7 @@ void LayoutContext::begin_layout() {
     children_start_stack = std::stack<size_t>();
     children_stack.clear();
     id_map.clear();
+    last_element_list = std::move(element_list);
     element_list.clear();
     root_indices.clear();
 
@@ -34,7 +35,7 @@ void LayoutContext::begin_layout() {
     max_id = 1;
 }
 
-void LayoutContext::end_layout(FontManager& fonts) {
+bool LayoutContext::end_layout(FontManager& fonts) {
     // Close the main root element.
     close_element();
 
@@ -84,6 +85,12 @@ void LayoutContext::end_layout(FontManager& fonts) {
 
         queue.clear();
     }
+
+    if (element_list.size() != last_element_list.size())
+        return true;
+
+    return !std::equal(element_list.begin(), element_list.end(), 
+                       last_element_list.begin());
 }
 
 void LayoutContext::draw(Data& data) {

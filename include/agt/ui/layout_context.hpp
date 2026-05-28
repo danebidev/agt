@@ -14,6 +14,7 @@ class LayoutContext {
     std::vector<Element> children_stack;
     // Final backing storage for all elements
     std::vector<Element> element_list;
+    std::vector<Element> last_element_list;
 
     // Mapping from id -> element_list index
     std::vector<size_t> id_map;
@@ -42,7 +43,7 @@ class LayoutContext {
     enum class Axis { HORIZONTAL, VERTICAL };
 
     void begin_layout();
-    void end_layout(FontManager& fonts);
+    bool end_layout(FontManager& fonts);
 
     void draw(Data& data);
 

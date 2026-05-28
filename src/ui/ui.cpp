@@ -9,10 +9,11 @@ void UIRoot::update(uint32_t dt) {
     callback(dt);
 }
 
-void UIRoot::compute_layout() {
+bool UIRoot::compute_layout() {
     layout_ctx.begin_layout();
     generator(layout_ctx);
-    layout_ctx.end_layout(data.fonts);
+    dirty = layout_ctx.end_layout(data.fonts);
+    return dirty;
 }
 
 draw::DrawCtx& UIRoot::draw() {
@@ -28,9 +29,11 @@ void UIRoot::set_size(uint32_t width, uint32_t height) {
     layout_ctx.width = width;
     layout_ctx.height = height;
     draw_ctx.update_size({width, height});
+    dirty = true;
 }
 
 void UIRoot::on_mouse_down(input::MouseButton b) {
+    dirty = true;
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     focused_element_id = current ? current->id : 0;
     pressed_element_id = focused_element_id;
@@ -45,6 +48,7 @@ void UIRoot::on_mouse_down(input::MouseButton b) {
 }
 
 void UIRoot::on_mouse_up(input::MouseButton b) {
+    dirty = true;
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     
     if (pressed_element_id != 0 && current && current->id == pressed_element_id) {
@@ -69,6 +73,7 @@ void UIRoot::on_mouse_up(input::MouseButton b) {
 }
 
 void UIRoot::on_mouse_move(input::MouseMotion m) {
+    dirty = true;
     last_mouse_pos = m.pos;
     auto current = layout_ctx.find_element_at(last_mouse_pos.x, last_mouse_pos.y);
     size_t current_id = current ? current->id : 0;
@@ -99,6 +104,7 @@ void UIRoot::on_mouse_move(input::MouseMotion m) {
 }
 
 void UIRoot::on_key_down(input::KeyEvent k) {
+    dirty = true;
     bool exclusive = false;
     bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_key_down) {
@@ -115,6 +121,7 @@ void UIRoot::on_key_down(input::KeyEvent k) {
 }
 
 void UIRoot::on_key_up(input::KeyEvent k) {
+    dirty = true;
     bool exclusive = false;
     bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_key_up) {
@@ -131,6 +138,7 @@ void UIRoot::on_key_up(input::KeyEvent k) {
 }
 
 void UIRoot::on_text(const std::string& t) {
+    dirty = true;
     bool exclusive = false;
     bubble_event(focused_element_id, [&](Element& e) {
         if (e.on_text) {
