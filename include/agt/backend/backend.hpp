@@ -18,6 +18,7 @@ struct Window {
 
     WindowState state;
     input::Input input;
+    float scale = 1.0f;
     
     utils::Signal<> close;
     utils::Signal<uint32_t> frame; // ms since last frame

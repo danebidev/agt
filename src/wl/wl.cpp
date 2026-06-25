@@ -18,14 +18,14 @@ const xdg_wm_base_listener xdg_wm_base_list = {
     .ping = xdg_wm_base_ping
 };
 
-void wl_registry_global(void *data, wl_registry *registry, uint32_t name, 
+void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
                         const char *interface, uint32_t version) {
     TRACE_FUNC("{} (version {})", interface, version);
 
     // This prevents other code (like user's code) from binding
     // other globals so ideally there would be a better way
     Backend *display = static_cast<Backend*>(data);
-    
+
     if(std::string(interface) == wl_compositor_interface.name) {
         TRACE_FUNC("binding wl_compositor (version 5)");
         display->wl_compositor.reset((wl_compositor*) wl_registry_bind(registry, name,
@@ -36,6 +36,18 @@ void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
         display->xdg_wm_base.reset((xdg_wm_base*) wl_registry_bind(registry, name,
                                                         &xdg_wm_base_interface, 5));
         xdg_wm_base_add_listener(display->xdg_wm_base.get(), &xdg_wm_base_list, nullptr);
+    }
+    else if(std::string(interface) == wp_fractional_scale_manager_v1_interface.name) {
+        TRACE_FUNC("binding wp_fractional_scale_manager_v1 (version 1)");
+        display->fractional_scale_manager.reset(
+            (wp_fractional_scale_manager_v1*) wl_registry_bind(registry, name,
+                &wp_fractional_scale_manager_v1_interface, 1));
+    }
+    else if(std::string(interface) == wp_viewporter_interface.name) {
+        TRACE_FUNC("binding wp_viewporter (version 1)");
+        display->wp_viewporter.reset(
+            (wp_viewporter*) wl_registry_bind(registry, name,
+                &wp_viewporter_interface, 1));
     }
 
     if (display->input_manager)

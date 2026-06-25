@@ -5,6 +5,8 @@
 #include <wayland-client-protocol.h>
 #include <wayland-egl-core.h>
 #include <xdg-shell-client-protocol.h>
+#include <fractional-scale-v1-client-protocol.h>
+#include <viewporter-client-protocol.h>
 
 #include <memory>
 #include <unordered_map>
@@ -25,6 +27,8 @@ public:
     struct wl_registry* registry() { return wl_registry.get(); };
     struct wl_compositor* compositor() { return wl_compositor.get(); };
     struct xdg_wm_base* xdg_wm() { return xdg_wm_base.get(); };
+    struct wp_fractional_scale_manager_v1* fractional_scale_mgr() { return fractional_scale_manager.get(); };
+    struct wp_viewporter* viewporter() { return wp_viewporter.get(); };
 
     backend::WindowPtr create_window(uint32_t width, uint32_t height,
                                     std::string title = "") override;
@@ -35,7 +39,7 @@ public:
     std::unique_ptr<InputManager> input_manager;
 
 private:
-    friend void wl_registry_global(void *data, wl_registry *registry, uint32_t name, 
+    friend void wl_registry_global(void *data, wl_registry *registry, uint32_t name,
                                    const char *interface, uint32_t version);
 
     utils::EventLoop& el;
@@ -47,6 +51,8 @@ private:
 
     std::unique_ptr<::wl_compositor, decltype(&wl_compositor_destroy)> wl_compositor;
     std::unique_ptr<::xdg_wm_base, decltype(&xdg_wm_base_destroy)> xdg_wm_base;
+    std::unique_ptr<::wp_fractional_scale_manager_v1, decltype(&wp_fractional_scale_manager_v1_destroy)> fractional_scale_manager{nullptr, &wp_fractional_scale_manager_v1_destroy};
+    std::unique_ptr<::wp_viewporter, decltype(&wp_viewporter_destroy)> wp_viewporter{nullptr, &wp_viewporter_destroy};
 };
 
 struct Window : public backend::Window {
@@ -70,10 +76,14 @@ private:
     friend void xdg_surface_configure(void* data, struct xdg_surface* surface, uint32_t serial);
     friend void xdg_toplevel_configure(void* data, struct xdg_toplevel* toplevel, int32_t width,
                                        int32_t height, wl_array *states);
+    friend void wp_fractional_scale_preferred_scale(void* data, struct wp_fractional_scale_v1*,
+                                                    uint32_t scale);
 
     Backend& backend;
     wl_callback* frame_cb = nullptr;
     std::unique_ptr<wl_egl_window, decltype(&wl_egl_window_destroy)> egl_window;
+    std::unique_ptr<::wp_fractional_scale_v1, decltype(&wp_fractional_scale_v1_destroy)> fractional_scale{nullptr, &wp_fractional_scale_v1_destroy};
+    std::unique_ptr<::wp_viewport, decltype(&wp_viewport_destroy)> viewport{nullptr, &wp_viewport_destroy};
 
     uint64_t last_frame_time = 0;
     bool configured = false;

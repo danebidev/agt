@@ -4,6 +4,7 @@
 #include <dwhbll/console/Logging.h>
 #include <glbinding/gl/gl.h>
 #include <cstring>
+#include <cmath>
 
 using namespace agt::draw;
 using namespace dwhbll::console;
@@ -77,7 +78,9 @@ void Window::frame(uint32_t diff) {
     make_current();
 
     ui_root.set_size(backend_window->state.width, backend_window->state.height);
-    renderer.set_viewport({ 0, 0, (int)backend_window->state.width, (int)backend_window->state.height });
+    uint32_t buf_w = std::round(backend_window->state.width * backend_window->scale);
+    uint32_t buf_h = std::round(backend_window->state.height * backend_window->scale);
+    renderer.set_viewport({ 0, 0, (int)buf_w, (int)buf_h });
     glBindVertexArray(vao);
 
     ui_root.update(diff);
@@ -118,8 +121,15 @@ void Window::frame(uint32_t diff) {
     uint32_t last_tex = NO_TEXTURE_ID;
     glActiveTexture(GL_TEXTURE0);
 
+    float sc = backend_window->scale;
     for(auto cmd : draw_ctx.cmds) {
-        renderer.set_scissor(cmd.scissor);
+        lil_rect s = {
+            (int)std::round(cmd.scissor.x * sc),
+            (int)std::round(cmd.scissor.y * sc),
+            (int)std::round(cmd.scissor.w * sc),
+            (int)std::round(cmd.scissor.h * sc)
+        };
+        renderer.set_scissor(s);
         switch(cmd.type) {
         case CmdType::TRIANGLE:
             if(cmd.texture_id != NO_TEXTURE_ID && cmd.texture_id != last_tex) {

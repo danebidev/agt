@@ -58,6 +58,8 @@ set(XMLS
     # need tablet for cursor-shape
     ${WL_PROTOCOLS_DIR}/stable/tablet/tablet-v2.xml
     ${WL_PROTOCOLS_DIR}/staging/cursor-shape/cursor-shape-v1.xml
+    ${WL_PROTOCOLS_DIR}/staging/fractional-scale/fractional-scale-v1.xml
+    ${WL_PROTOCOLS_DIR}/stable/viewporter/viewporter.xml
 )
 
 foreach(XML ${XMLS})
