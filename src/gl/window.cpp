@@ -168,7 +168,6 @@ Window::Window(Renderer& rendering_, backend::Window* window_, ui::UIRoot& ui_ro
 
     backend_window->resize.subscribe([&](auto unsub, uint32_t w, uint32_t h) {
         ui_root.set_size(w, h);
-        backend_window->frame(0);
     });
 
     backend_window->input.mouse_down.subscribe([this](input::MouseButton b) {

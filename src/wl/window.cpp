@@ -68,9 +68,8 @@ void xdg_surface_configure(void* data, xdg_surface* surface, uint32_t serial) {
         }
         window->frame_cb = wl_surface_frame(window->wl_surface.get());
         wl_callback_add_listener(window->frame_cb, &wl_surface_frame_list, window);
+        window->frame(0);
     }
-
-    window->frame(0);
 }
 
 const struct xdg_surface_listener xdg_surface_list = {

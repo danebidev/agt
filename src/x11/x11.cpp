@@ -189,8 +189,6 @@ void Window::handle_event(const XEvent& ev) {
     switch (ev.type) {
         case Expose:
             trace("x11: Expose");
-            if (ev.xexpose.count == 0)
-                frame(0);
             break;
         case MapNotify:
             trace("x11: MapNotify");
